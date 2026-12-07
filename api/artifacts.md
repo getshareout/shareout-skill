@@ -11,6 +11,7 @@ Create or update an artifact.
 {
   "name": "My App",
   "slug": "my-app",
+  "workspace_id": "wsp_…",
   "entrypoint": "index.html",
   "files": [
     {
@@ -31,7 +32,7 @@ Create or update an artifact.
 }
 ```
 
-`message` (optional, max 500 chars) is the change note for this version, shown in the History tab. Send one when you update an existing artifact. Without one, a short "what changed" line is generated in the background from the diff against the previous version and stored with `message_source: "ai"`. Workspaces can turn that off with the `ai.version_summaries` feature.
+`message` (optional, max 500 chars) is the change note for this version, shown in the artifact's version history (Home: **Details → More → Versions**). Send one when you update an existing artifact. Without one, a short "what changed" line is generated in the background from the diff against the previous version and stored with `message_source: "ai"`. Workspaces can turn that off with the `ai.version_summaries` feature.
 
 **Response:**
 ```json
@@ -41,6 +42,7 @@ Create or update an artifact.
   "deployment": {
     "slug": "my-app",
     "url": "$ORIGIN/a/my-app/",
+    "subdomain_url": "https://acme.example.com/my-app/",
     "mobile_url": "$ORIGIN/a/my-app/?v=mobile"
   },
   "pwa": {
@@ -104,8 +106,9 @@ Tell the user the page is private and why; don't call the link public and don't 
 |-------|------|----------|-------------|
 | `name` | string | Yes | Display name |
 | `slug` | string | No | Human-facing slug (auto-generated from `name` if omitted). Unique **per workspace** (or per owner for personal artifacts). Drives subdomain/namespaced URLs and publish dedup. |
-| `entrypoint` | string | No | Default: `index.html`, or the only file's path when `files` has a single file (e.g. a lone `data.csv`). Must name a path in `files` |
-| `files` | FileEntry[] | Yes | Files to publish |
+| `entrypoint` | string | No | Default: `index.html`, else `index.md`, else `README.md` (a Markdown page with other files), else the only file's path when `files` has a single file (e.g. a lone `data.csv`). Must name a path in `files` |
+| `files` | FileEntry[] | Yes | Files to publish. Each `path` is relative with `/` between folders (`index.html`, `img/logo@2x.png`, `css/a+b.css`): no `..`, no leading `/`, no backslash, no empty or `.` segments (`a//b`, `./x`), no control characters, at most 512 characters. A bad path returns `400 INVALID_PATH` with a `hint` naming it |
+| `workspace_id` | string | No | Publish into this workspace (id from `GET /v1/workspaces`) so its members see it; the caller must be a member (else `403 FORBIDDEN`). Omit it on a first publish and the page lands in the caller's personal space; republishing the same `slug` keeps a workspace page in its workspace. Workspace pages answer with `deployment.subdomain_url` — the link to share |
 | `visibility` | string | No | Omitted → `public` when the instance and account allow it, otherwise `private` with `visibility_downgraded` (see above). `private` (owner + explicitly shared), `workspace` (all members of the artifact's workspace), `public` (anyone on the internet with the link; discoverable). (`unlisted` is a retired legacy alias, still accepted and treated as `public`.) |
 | `mobile_html` | string | No | Mobile-specific HTML |
 | `pwa` | PWAConfig | No | PWA configuration |
@@ -147,6 +150,19 @@ Ship each page as its own file in `files[]` and keep `entrypoint` on the home pa
 - Every publish replaces the whole file set, so send all pages each time.
 
 See [core/html-spec/pages.md](../core/html-spec/pages.md#multiple-html-files-sites).
+
+### Flows (`flows/*.json`)
+
+A Markdown page can be a site too: `index.md` (or `README.md`) is the main file when there is no
+`index.html`, and its relative links (`otra.md`, `flows/pedido.json`) open those files under the page.
+Each file under `flows/` ending in `.json` is one of the page's triggers, its body the `save_trigger`
+body ([agents/triggers.md](../agents/triggers.md#flows-in-a-page-markdown--flowsjson)). The publish
+response then carries `flows: [{ path, status, trigger_id?, error?, note? }]` — `status` `created`,
+`updated`, `removed`, `unchanged` or `skipped` (with `error`) — and `flows_note` when they were not
+applied (only owners and admins of the page's workspace apply them). A bad flow file never fails the
+publish. Same fields on `POST …/edits` and on restore. Flow files are served and listed only to people
+who edit the page; a viewer gets 404 for `/a/{slug}/flows/…` and doesn't see them in `GET …/files`.
+Another `.md` file of a Markdown page opens rendered at `/a/{slug}/otra.md`.
 
 ## Slugs: human vs routing
 
@@ -195,18 +211,28 @@ Serve raw content (for iframe embedding).
 
 ## GET /v1/artifacts/{id}/files
 
-Fetch all files for an artifact version.
+Fetch the files of an artifact version (the live one unless `version` is given).
 
-**Required Role:** `viewer` or higher
+**Who can read:** what the caller can already open. The owner and collaborators read any
+version. Anyone else who can open the artifact (an internal member of its workspace when it is
+`workspace` or `public`, or someone with a view grant) reads the live version only: another
+`version` is `403 FORBIDDEN` with `live_version`. While the artifact is paused, taken down or
+opens with a password or one-time codes, only the owner and collaborators read it.
 
 **Query Parameters:**
 - `version` (optional): Version number or ID
+- `manifest=1` (optional): list `{path, mime, size, sha256}` only — no content, no storage reads. Also
+  returns `live_version` (what people see) and `newest_version` (the newest saved, which edits start from;
+  it is ahead of `live_version` while a version waits on blocking tests)
+- `paths` (optional): `paths=index.html,styles.css` (or repeat `paths=`) reads only those files; a path the version lacks is `404 FILE_NOT_FOUND` with `missing`
 
 **Response:**
 ```json
 {
   "artifact_id": "art_abc123",
   "version_id": "ver_xyz789",
+  "version_no": 3,
+  "entrypoint": "index.html",
   "files": [
     {
       "path": "index.html",
@@ -219,19 +245,109 @@ Fetch all files for an artifact version.
 }
 ```
 
+## POST /v1/artifacts/{id}/edits — edit, don't rewrite
+
+To change part of an existing artifact, send ops instead of re-publishing every file. Read the
+files you will change (`GET /v1/artifacts/{id}/files?paths=styles.css`), then:
+
+```json
+{
+  "base_version": 3,
+  "message": "Blue headings",
+  "ops": [
+    { "op": "replace", "path": "styles.css", "old": "h1 { color: red; }", "new": "h1 { color: blue; }" }
+  ]
+}
+```
+
+- `replace {path, old, new, all?}` — `old` must match **exactly once** (copy it from the file, with enough
+  context to be unique) unless `all: true`. Text is literal: `$&` stays `$&`. A CRLF file matches an `old`
+  written with LF and keeps CRLF.
+- `write {path, content, encoding?}` — create or replace a whole file (`"encoding": "base64"` for binary).
+- `delete {path}` · `rename {from, to}` (same file type; the stored bytes move without re-upload).
+- Ops run in order; **if any fails, nothing is written.** `dry_run: true` returns `changes` without saving.
+- `base_version` must be the newest version. If someone saved since: `409 VERSION_CONFLICT` with
+  `current_version` — re-read the files you change at that version and retry.
+- A page in a workspace takes new versions only from its members and people it's shared with to
+  edit: anyone else gets `403 WORKSPACE_MEMBERSHIP_REQUIRED` (also on `POST /v1/publish`,
+  `POST /v1/artifacts/{id}/versions/{no}/restore`, the editor's publish and the page assistant's).
+- Errors name the op: `422 EDIT_NO_MATCH` (`nearest`: the closest line), `422 EDIT_AMBIGUOUS` (`lines`
+  of every match), `FILE_NOT_FOUND`, `FILE_EXISTS`, `NOT_TEXT`, `ENTRYPOINT_MISSING`; each has `op_index`.
+
+`base_version` is `newest_version` from `GET …/files?manifest=1` — read the files with `?version=` that number
+when it differs from `live_version`.
+
+Requires `editor` or owner. Workspace Agent tokens (`sot_`) need the `artifacts:publish` scope and can edit
+only artifacts in their own workspace that they may publish to. Works on html, markdown, csv, txt and json
+artifacts. Renaming or deleting an artifact's mobile entrypoint (`mobile.html`) turns its mobile view off.
+The new version goes
+through the normal publish pipeline (moderation, tests gate) and keeps visibility, sharing and folder;
+only changed files are uploaded. Counts once against the daily publish limit (dry runs do not).
+Returns `201` with the publish response plus `base_version` and `changes`
+(`[{path, change: added|modified|deleted|renamed, from?, size_before?, size_after?, replacements?}]`).
+
 ## Versions & restore
 
 `GET /v1/artifacts/{id}/versions` lists the 50 newest published versions (`id`, `version_no`, `entrypoint`, `created_at`, `source` — `api`/`agent`/`editor`/`restore`, `message`, `message_source` — `author` or `ai` (generated after publish, may appear a few seconds later), `created_by_email`, `created_by_name`, `restored_from_version_no`, `size_bytes` of the entrypoint, `comment_count` — comment threads written while it was live, `approvals` — `[{name, email, created_at}]`) plus `live_version_id`. Viewer or above.
 
 Each comment records the version that was live when it was written (`versionId` on the [comments API](../sdk/comments.md#review-mode)), and Home shows "on vN" for comments made on an older version. Approve a version (default: the live one) with `POST /v1/home/approvals {"artifactId", "versionId"?, "approved"?}`; `GET /v1/home/review?artifactId=` returns the live version, `can_review` and every approval. Approvals are a record, not a publish gate.
 
-`GET /v1/artifacts/{id}/versions/{no}/source` returns one version's entrypoint text: `{version_no, entrypoint, mime, size_bytes, content, truncated}` (content capped at 512 KB). `415 NOT_TEXT` for a binary entrypoint.
+`GET /v1/artifacts/{id}/versions/{no}/source` returns one version's entrypoint text: `{version_no, entrypoint, mime, size_bytes, content, truncated}` (content capped at 512 KB). `415 NOT_TEXT` for a binary entrypoint. Same readers as [`GET …/files`](#get-v1artifactsidfiles): someone who can open the artifact but is not its owner or a collaborator reads only the live version (`403 FORBIDDEN` with `live_version` for another).
 
-`POST /v1/artifacts/{id}/versions/{no}/restore` (optional `{"message": "…"}`) is the non-destructive restore: it creates a **new** version (`latest_version + 1`) with the old version's files and makes it live (or stages it when blocking tests are on). Every earlier version stays. Editor or owner. Returns `201 {success, version_id, version_no, restored_from_version_no, staged}`; `404 VERSION_NOT_FOUND`, `409 CONFLICT` on a concurrent publish.
+`POST /v1/artifacts/{id}/versions/{no}/restore` (optional `{"message": "…"}`) is the non-destructive restore: it creates a **new** version (`latest_version + 1`) with the old version's files and makes it live (or stages it when blocking tests are on). Every earlier version stays. Editor or owner. Returns `201 {success, version_id, version_no, restored_from_version_no, staged}` (+ `flows` / `flows_note` when the page has flow files); `404 VERSION_NOT_FOUND`, `409 CONFLICT` on a concurrent publish, `403 WORKSPACE_MEMBERSHIP_REQUIRED` on a workspace page for someone neither a member nor shared it to edit.
 
 **Deprecated:** `POST /v1/artifacts/{id}/rollback` with `{"version_no": 1}` (or `{"version_id": "ver_…"}`) only re-points the production deployment at that version — no new version is created, so the history no longer says what is live. Use restore instead. It still works and answers with a `Deprecation` header. Editor or owner. Returns `{success, deployed_version, version_id}`; `404 VERSION_NOT_FOUND`, `409 NOT_DEPLOYED`.
 
 On `GET /v1/artifacts/{id}`, `current_version` is the version **live in production** (so it reflects a rollback) and `latest_version` is the highest published `version_no`. `live_message` / `live_message_source` are the live version's change note. The next publish becomes `latest_version + 1` and goes live.
+
+## GET /v1/artifacts/{id}/sources — where a page's data comes from
+
+What the published page reads, where each source comes from, how fresh it is and which
+elements it feeds — the list behind the viewer's **Data** button and the Studio/editor
+**Data** tabs. Derived from the published version (manifest `sources`/`feeds`,
+`data-shareout-*` bindings, SDK calls in the page and its scripts) plus what the server
+knows (connections, refresh jobs, crews, sheet syncs, datasets, metrics, MCP connections).
+
+Anyone who can open the page may call it (session, password, guest, public link, or a
+personal API token); everyone else gets `404`. Query params: `page=<html path>` for one
+page of a multi-page site; `version=<no|id>` is editors-only (`403` otherwise). Signed-out
+callers share a per-IP budget (`429 RATE_LIMIT_EXCEEDED`); viewers' answers are cached for
+about a minute, editors always get a fresh one.
+
+```json
+{
+  "artifact_id": "art_…",
+  "version": { "number": 7, "page": "index.html" },
+  "access": "summary",
+  "scoped": false,
+  "sources": [{
+    "key": "json:snapshot", "kind": "json", "label": "Ads snapshot",
+    "provider": "shareout", "provider_label": null, "declared": true, "direct": true,
+    "freshness": { "as_of": "2026-10-20", "last_refresh_at": "2026-10-25T10:00:00Z",
+                   "refresher": { "type": "job", "name": "Ads diario", "schedule": "0 6 * * *" } },
+    "feeds": [{ "selector": "#kpi-spend", "element_id": "kpi-spend", "label": "Spend" }],
+    "feed_count": 3, "upstream": ["connection:warehouse"], "access": "summary"
+  }]
+}
+```
+
+- `kind`: `table | json | file | connection | mcp | dataset | knowledge | metric | external`.
+- `declared: false` means the page uses it but the manifest doesn't describe it — say
+  "not declared" rather than guessing. Freshness fields are absent when unknown.
+- `refresher.type`: `job | crew | manual | live` (`live` = read when the page loads).
+  `refresher.name` only reaches editors and people tied to the page or its workspace
+  (collaborators, members, guests); a public link gets the type and `schedule`.
+- `stale`: older than the source's `freshness_sla`, else twice its refresh schedule,
+  else a week.
+- `direct: false` sources only feed another one (see `upstream`).
+- Editors and workspace admins get `access: "full"` and a `details` object per source:
+  `query`, `tables`, `replication`, `connection {id, name, scope, kind, credential_scope}`
+  (or `missing_connection`), `refreshers[]` with status, MCP `tools`, proxy `hosts`, and
+  `manage` links. Viewers never see queries, connection identifiers or credential hints.
+- Viewers whose rows an [access policy](../core/access-policy.md) filters (`scoped: true`)
+  see only what the page source names, no job/crew names, and refresh times only for
+  scheduled refreshes. Names only the server knows get opaque keys (`connection:~1`) for
+  non-editors.
 
 ## Collaborator API
 
@@ -242,18 +358,28 @@ does not give them content access to a member's private page.
 
 ### GET /v1/artifacts/{id}/collaborators
 
-List all collaborators.
+List all collaborators: `{ "collaborators": [{ "email", "role", "added_at", "pending" }] }`.
+`pending: true` means nobody has signed in with that email yet (invited, never opened
+it) — the share dialog shows it as "Invited · hasn't signed in yet".
 
 ### POST /v1/artifacts/{id}/collaborators
 
-Add collaborators.
+Add collaborators. Pass `"notify": true` to email each newly added person the link
+and how to sign in (an emailed code, no password; no account needed). The share
+happens even when the daily email limit is reached; `notified` says who got the email.
+`message` is an optional note from the sharer, included in that email (only with
+`notify: true`; longer notes are cut at 1000 characters).
 
 ```json
 {
   "emails": ["user@example.com"],
-  "role": "editor"
+  "role": "editor",
+  "notify": true,
+  "message": "Numbers for Thursday's review"
 }
 ```
+
+The response carries the updated `collaborators` list (with `pending`).
 
 ### DELETE /v1/artifacts/{id}/collaborators/{email}
 
@@ -386,28 +512,41 @@ All `allow_anon_*` flags default to `false`. See [modules/_shared/publishing.md]
 
 Transitioning **into** `public` may run an automated content-safety check. If it isn't cleared instantly, PATCH returns `202` with `code: "MODERATION_HELD"`, a `reason`, and the artifact stays `private` — but it is re-checked automatically within the hour and goes public by itself once it clears (no re-publish needed).
 
-## Viewer toolbar (ShareOut chrome)
+## Viewer header (ShareOut chrome)
 
-Logged-in viewers see a floating ShareOut toolbar on `/a/{slug}/` (favorite, edit link, schedule delivery, notify-me, **Skills** when attachments exist, etc.). The **schedule** button opens a modal to create recurring delivery via **email**, **Slack**, or **Telegram** — no API calls needed. When an artifact has attached skills (Teams workspace), signed-in viewers see a **Skills N** button that opens a read-only popover linking to each skill — skills do not load into visitor chat. Owners and editors can schedule to other recipients; viewers with access can subscribe to delivery **to themselves** only (their own inbox, Slack DM, or linked Telegram chat). Jobs created from the toolbar use the same `POST /v1/jobs` actions documented in [jobs.md](jobs.md). Owners can tune the toolbar from its admin menu or by writing the reserved JSON key `_viewer_config`:
+`/a/{slug}/` shows the page under a slim ShareOut header. Signed-in viewers see the page's name with a favorite star next to it, its owner and version, then **Schedule**, **Comments**, **Data** (when the page shows data) and **Share**. All of them open in the same side panel on the right, one at a time, with the page still visible. The name opens a menu with **Follow a number** and **Skills N** when the artifact has attached skills (a read-only panel linking to each skill — skills do not load into visitor chat). Editing, stats and settings live in ShareOut (`/home#a/{slug}`), not in the viewer. Visitors without an account see the name and **Comments** when comments are on. The header shows on phones too, with icon-only buttons.
+
+**Schedule** opens in the side panel to create recurring delivery via **email**, **Slack**, or **Telegram** — no API calls needed. Owners and editors can schedule to other recipients; anyone else signed in subscribes **to themselves** only (their own inbox, Slack DM, or linked Telegram chat). Jobs created from the header use the same `POST /v1/jobs` actions documented in [jobs.md](jobs.md).
+
+Owners and editors hide the whole header, or single buttons in it, from ShareOut (**Details → More → ShareOut bar**, with one switch per button under "What visitors see in the ShareOut bar"), over MCP (`set_page_header`; `get_page_header` reads it), or by writing the reserved JSON key `_viewer_config`:
 
 ```json
 {
   "hide_toolbar": false,
-  "show_on_mobile": false
+  "hide_assistant": true,
+  "hide_comments": false
 }
 ```
 
 | Field | Default | Effect |
 |-------|---------|--------|
-| `hide_toolbar` | `false` | When `true`, the toolbar is not rendered at all |
-| `show_on_mobile` | `false` | When `false`, toolbar is hidden on small screens (avoids overlapping artifact FABs); set `true` to show it on phones |
+| `hide_toolbar` | `false` | When `true`, the header is not rendered at all, whatever the keys below say (the Data pill goes too) |
+| `hide_assistant` | `false` | No **Assistant** button and no assistant panel |
+| `hide_comments` | `false` | No **Comments** button, panel or pins on the page. Existing comments are kept and come back when it is turned on again. A visitor without an account then sees no header at all |
+| `hide_share` | `false` | No **Share** button (the share panel can't be opened from the viewer) |
+| `hide_schedule` | `false` | No **Schedule** button or panel |
+| `hide_data` | `false` | No **Data** pill or Data sources panel |
+| `hide_follow` | `false` | No **Follow a number** in the name's menu |
+| `hide_favorite` | `false` | No favorite star |
+
+A missing key means shown. `PUT` replaces the whole value, so send every key you want to keep:
 
 ```http
 PUT /v1/data/{artifactId}/json/_viewer_config
 Authorization: Bearer so_xxx
 Content-Type: application/json
 
-{ "hide_toolbar": true }
+{ "hide_toolbar": false, "hide_assistant": true }
 ```
 
 Stored in the artifact mini-store; cached in KV for serve performance.
@@ -483,7 +622,7 @@ View counts and performance for published artifacts. Available to the artifact's
 
 ### Account roll-up
 
-Home sidebar **Analytics** (or `#analytics`) shows a roll-up across all artifacts the user owns: total views, unique visitors, active artifacts, load-time p75 (LCP once 20+ samples exist), trend chart, top artifacts, top countries, and referrers.
+Home → **Artifacts** → **Views** tab (or `#analytics`, or the account menu's **Analytics**) shows a roll-up across all artifacts the user owns: total views, unique visitors, active artifacts, load-time p75 (LCP once 20+ samples exist), trend chart, top artifacts, top countries, and referrers.
 
 ```http
 GET /v1/home/analytics?range=30
@@ -497,11 +636,15 @@ Response includes `totals`, `prev` (prior-period comparison), `series` (daily vi
 ### Per-artifact stats
 
 ```http
-GET /v1/artifacts/{id}/analytics?range=7
+GET /v1/artifacts/{id}/analytics?days=30
 Authorization: Bearer {token}
 ```
 
-Owner or editor only. Returns `totalViews`, `uniqueVisitors`, daily breakdown, top referrers, top countries, and **`viewerTracking`** — per-viewer rows for every invited collaborator or authenticated viewer (email, display name, role, `hasViewed`, `firstViewedAt`, `lastViewedAt`, `viewCount`). The artifact owner is excluded. Also surfaced in Home artifact detail, the viewer toolbar for signed-in owners, and the Inspector **Details** tab.
+`days` — days to include, `1`–`90` (default `7`; above `90` reads `90`, anything else reads `7`). Note the account roll-up takes `range`, this route takes `days`.
+
+Returns `totalViews`, `uniqueVisitors`, daily breakdown, top referrers, top countries, and **`viewerTracking`** — per-viewer rows for every invited collaborator or authenticated viewer (email, display name, role, `hasViewed`, `firstViewedAt`, `lastViewedAt`, `viewCount`). The artifact owner is excluded. `viewerTracking` is filled only for the page's owner and editors and its workspace's owners and admins; anyone else who may read the page gets the counts with `viewerTracking: []`. Also surfaced in Home artifact detail, the viewer toolbar for signed-in owners, and the Inspector **Details** tab (**Views** section, near the top, for people who can edit the page). Over MCP: `page_stats` (this route, 7, 30 or 90 days, same gate and `viewerTracking` rule, bounded to top 10 lists and 25 viewers) and `my_stats` (the account roll-up above).
+
+**The people in that list are told.** Whenever someone signed in (other than the owner) or a space guest opens the page, the viewer shows them one line at the bottom: *Whoever manages this page can see when you open it.* (es: *Quien administra esta página puede ver cuándo la abrís.*). It is drawn by the viewer, outside the page's frame, so the page's code cannot hide it and no setting removes it (hidden toolbar, hidden footer, Home's preview). Anonymous visits only add to the counts above and show no line.
 
 ### Live concurrent viewers
 
@@ -534,7 +677,7 @@ Authorization: Bearer {token}
 
 Artifact **owner or workspace admin** only. The zip contains:
 
-- `source/…` — the published source files (HTML + assets) of the current production version, at their original paths.
+- `source/…` — the published source files (HTML + assets) of the current production version, at their original paths. A stored path that is not safe to unzip (backslashes, `..`, empty segments, control or Windows-reserved characters/names, over-long) is normalized, collisions get `~2`, `~3`…, and `RENAMED.txt` lists each original → exported name.
 - `data/json/{key}.json` — every JSON key stored via `so.json`.
 - `data/tables/{name}.csv` — every table stored via `so.table`, one CSV per table (column union across rows).
 - `manifest.json` — `{ id, title, slug, version, exported_at }`.

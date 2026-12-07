@@ -26,6 +26,7 @@ Each row is a single event the viewer should act on:
 | `unused_artifacts` | admins (workspace) / self (personal) | Monthly suggestion to archive never-viewed published pages |
 | `test` | members | Failed artifact safety-net test runs |
 | `file` | admins | Spreadsheets and files members forward to the workspace file inbox |
+| `agent_done` · `agent_needs_you` · `agent_failed` | self | Agents preview (`agents.v1`) only: an agent finished (its owner), waits for an OK or couldn't finish (its owner and the workspace admins). Once per run per person, only in the workspace it belongs to. Rows carry `agent_id` (`crew:…` · `job:…` · `alert:…`), `pet_state` (`done` · `needs-you` · `failed`), the agent's name in `artifact_name` and a line already in the recipient's language in `summary` |
 
 Failed **job or crew runs** (`run` kind) are promoted into Needs You at query time even though successful runs appear only in Pulse.
 
@@ -67,7 +68,7 @@ All routes require a signed-in session or bearer token and workspace membership 
 
 | Method | Endpoint | Role | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/v1/home/activity-feed?workspace=&window=&limit=` | member+ | Needs You + Pulse payload (`needs`, `seen`, `pulse`, `actionItems`, `requestedOpen`) |
+| `GET` | `/v1/home/activity-feed?workspace=&window=&limit=` | member+ | Needs You + Pulse payload (`needs`, `agent_needs`, `seen`, `pulse`, `actionItems`, `requestedOpen`) |
 | `GET` | `/v1/home/event-visibility?workspace=` | member+ | List kinds with labels, tiers, and effective audiences; `canManage` for admins |
 | `PUT` | `/v1/home/event-visibility?workspace=` | admin+ | `{ "kind", "audience" }` — set one kind's audience |
 
@@ -85,6 +86,7 @@ Response includes:
 | Field | What it is |
 | --- | --- |
 | `needs` | Actionable rows still waiting on you (excludes dismissed/opened items) |
+| `agent_needs` | Agents preview (`agents.v1`) only, `[]` otherwise: asks an agent made that you decide (`kind: "ask"`, `id` = the approval id, `POST /v1/workspaces/{id}/agents/approvals/{id}/approve\|reject`) and agents whose last run couldn't finish that you can fix (`kind: "failed"`, put away with `POST /v1/home/dismiss-event`). In the bell until decided or fixed; never in `needs` |
 | `seen` | Dismissed or opened Needs You events still within the selected window/limit — powers the notifications panel **Seen** tab |
 | `pulse` | Aggregated ambient counts per kind |
 | `actionItems` | Comment action items assigned to you |

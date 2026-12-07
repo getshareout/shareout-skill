@@ -4,7 +4,7 @@ Structured records with filtering, sorting, pagination. Access via `sdk.table(na
 
 > **Per-viewer data isolation:** to share one table across multiple external customers where each sees only their own rows (multi-tenant dashboards, per-customer reports), see [core/access-policy.md](../core/access-policy.md). Filtering is enforced **server-side** from the signed-in viewer's identity — client-side `find()` filters do **not** secure data, since the page source is visible to viewers.
 
-> **Who may write rows:** set `sources.tables.<name>.write` in the [manifest](../core/html-spec/manifest.md) to `"owner"`, `"collaborator"`, or `"any"` (default). Restricted tables return `403 TABLE_WRITE_FORBIDDEN` for unauthorized mutators — do not rely on hiding buttons in the page.
+> **Who may write rows:** set `sources.tables.<name>.write` in the [manifest](../core/html-spec/manifest.md) to `"owner"`, `"collaborator"`, `"own"` (everyone adds, each person changes only the rows they added; rows read carry `_mine`), or `"any"` (default). Restricted tables return `403 TABLE_WRITE_FORBIDDEN` for unauthorized mutators — do not rely on hiding buttons in the page.
 
 > **Share a table across artifacts (Teams):** to let *another artifact* in the same workspace read/write this table (one page collects, another displays), use `sdk.workspace.table(name)` — see [team/workspace-tables.md](../team/workspace-tables.md).
 
@@ -100,6 +100,8 @@ DELETE /v1/data/{artifactId}/tables/{name}?confirm=true   # drop the table
 GET|PATCH|DELETE /v1/data/{artifactId}/tables/{name}/{rowId}
 ```
 
+Row `PATCH` takes the fields to change as the body (`{"estado":"cerrado"}`); the bulk wrapper `{"changes":{...}}` is also accepted and unwrapped, but `changes` is never stored as a field: any other use of that key is a 400. Bulk `PATCH /tables/{name}` needs `filter` (`{}` matches every row) and `changes` as an object, otherwise 400.
+
 Bulk insert is `{"rows": [{...}, {...}]}` (what `insertMany` sends). A top-level JSON array
 is rejected with `400 VALIDATION_ERROR` (`param: "body"`) rather than stored as one row.
 
@@ -128,6 +130,30 @@ const page2 = await tasks.find({})
 const pendingCount = await tasks.count({ status: 'pending' });
 const allStatuses = await tasks.distinct('status');
 ```
+
+## Live changes
+
+`subscribe(cb)` calls `cb` whenever the table changes: from another tab, another person, an agent
+or the API. It returns a function that stops listening. All subscriptions on a page share one
+connection, which reconnects by itself.
+
+```javascript
+const orders = sdk.table('orders');
+const off = orders.subscribe(async (change) => {
+  // change = { table, op: 'insert' | 'update' | 'delete' | 'drop' | 'resync', keys? }
+  const res = await orders.changedRows(change);  // reads only those rows, with your access
+  if (!res) return render(await orders.find().exec());  // no keys: read again
+  res.rows.forEach(upsertRow);
+  res.removed.forEach(removeRow);
+});
+```
+
+A change never carries row data, only which rows changed; `changedRows` reads them through the
+usual access checks. `keys` is left out for a delete by filter, a dropped table, a page with a
+row-level access policy, and big batches; `resync` comes after a lost connection. Own tables only
+(not `sdk.workspace.table`), up to 10 tables per page. The connection authenticates with a
+5-minute socket token the SDK asks for (`POST /v1/data/{artifact}/sockets?t=<tables>`), so it
+works on private and workspace pages too.
 
 ## Manifest Declaration
 

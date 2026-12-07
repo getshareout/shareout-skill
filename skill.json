@@ -1,0 +1,20 @@
+{
+  "name": "shareout-skill",
+  "version": "2.95.0",
+  "updated_at": "2026-12-04T19:00:00Z",
+  "skill_endpoint": "/v1/skill",
+  "parts": {
+    "deploy/SKILL.md": {
+      "name": "shareout-deploy",
+      "version": "1.2.0",
+      "updated_at": "2026-07-27T20:30:00Z"
+    },
+    "team/SKILL.md": {
+      "name": "shareout-workspace-skill",
+      "version": "3.32.1",
+      "updated_at": "2026-12-02T19:00:00Z",
+      "skill_endpoint": "/v1/skill/team/SKILL.md",
+      "extends": "shareout-skill"
+    }
+  }
+}

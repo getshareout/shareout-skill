@@ -14,14 +14,26 @@ POST   /v1/jobs/{id}/run     # Manual trigger
 GET    /v1/jobs/{id}/logs    # Recent execution logs (status, error, duration)
 ```
 
-`GET /v1/jobs?artifact_id=…` is owner-aware: the artifact's owner/editor sees its **shared**
-schedules plus their own personal deliveries; other people's personal subscriptions (a Slack DM,
-an email to their own address, their own linked Telegram) stay hidden. Anyone else sees only
-their own. Without `artifact_id` you get your own jobs, optionally narrowed with `?workspace_id=`.
-A job's creator **or** the artifact owner may pause/delete/run it by id.
+**Automations follow their page.** A job is managed — seen with its runs and logs, paused, run or
+deleted by id — by its creator, the page's editors (its owner, and members of its workspace who are
+editor collaborators or whom the page or its folder is shared with to edit; never someone outside the
+workspace — a client's or a guest's share, an email invite) and the
+workspace's owners and admins; the same rule as metric alerts. **Changing** it (`config` — where it
+sends and what it reads —, `schedule`, `title`, `description`) is for its creator and for admins who
+can open its page; the page's other editors may only send `enabled` (pause/resume), and an admin who
+can't open the page (a private page) only `enabled: false`. Anything else is `403 FORBIDDEN` with the
+reason; Admin → Schedules (`PATCH /v1/workspaces/{id}/schedules/{jobId}`) follows the same rule.
+`GET /v1/jobs?artifact_id=…`
+follows it: those people see the page's **shared** schedules plus their own personal deliveries;
+other people's personal subscriptions (a Slack DM, an email to their own address, their own linked
+Telegram) stay hidden. Anyone else sees only their own (the search palette too). Without
+`artifact_id` you get your own jobs, optionally narrowed with `?workspace_id=`. An admin who
+changes someone else's job's `config` can point it only at data they can use themselves (the job
+keeps reading as its creator).
 Viewers may only schedule delivery to themselves (their own email, their linked
 Telegram, or a Slack DM); anything else — or an artifact you can't access — is `403 FORBIDDEN`.
 Cron schedules run in **UTC**: convert the recipient's local time before sending.
+**Granularity is one hour.** The platform cron fires at the top of every hour and runs whatever is due, so `30 10 * * 1` runs at 11:00, not 10:30, and `*/15 * * * *` runs once an hour. Use minute `0` for an exact time. Creating a job or a crew trigger with another minute still succeeds but the response carries a `notice` saying so. (A self-hoster can add a denser cron trigger in `wrangler.toml`.)
 
 ## Action Types
 
@@ -34,8 +46,15 @@ Cron schedules run in **UTC**: convert the recipient's local time before sending
 | `telegram` | Message / snapshot / PDF to a linked Telegram chat | `TelegramConfig` |
 | `http_get` | Simple GET request | `HttpGetConfig` |
 | `materialize` | Re-run a connection query and store the result as a dataset/table/json key (extract refresh) | `MaterializeConfig` |
+| `email_sheet_sync` | Someone emails an Excel/CSV file to the page's own address → one tab of it replaces one of the page's datasets (event `email.received` only; allowed senders required) | [`EmailSheetSyncConfig`](#emailsheetsyncconfig) |
 | `query_snapshot` | Deterministic multi-query refresh: run fixed SQL/paths against a workspace connection → write each result to json/dataset/table | `QuerySnapshotConfig` |
 | `sheets_append` | Run one connection query → append the result rows to a connected Google Sheet (a new dated row-set each run) | `SheetsAppendConfig` |
+| `public_sheet_sync` | Copy one tab of a spreadsheet shared as "Anyone with the link" into one of the page's datasets — no Google sign-in | `PublicSheetSyncConfig` |
+| `drive_file_sync` | Copy one tab of a private Google Drive spreadsheet the creator picked in Google into one of the page's datasets | `DriveFileSyncConfig` |
+
+Keeping a page in sync with a spreadsheet the person edits? Guide them through
+[integrations/spreadsheet-sync.md](../integrations/spreadsheet-sync.md) (which way, what to
+click, what they will see); the two config sections below are the wire format.
 
 ## Trigger Types
 
@@ -49,6 +68,7 @@ Cron schedules run in **UTC**: convert the recipient's local time before sending
 - `artifact.viewed` - When artifact is viewed (throttled: 1/hour/visitor)
 - `comment.added` - When a comment is added
 - `email.received` - When inbound mail arrives at the artifact's inbox (see [../integrations/inbound-email.md](../integrations/inbound-email.md))
+  — `email_sheet_sync` turns an emailed spreadsheet into the page's data ([guide](../integrations/inbound-email.md#update-a-pages-data-by-email))
 
 ## POST /v1/jobs (Create)
 
@@ -99,14 +119,14 @@ Cron schedules run in **UTC**: convert the recipient's local time before sending
 | `artifact_id` | string | Yes | Associated artifact |
 | `title` | string | No | Short human name shown in the schedules UI (≤200 chars). Strongly recommended — without it the UI synthesizes a generic name. |
 | `description` | string | No | One-line description of what the schedule does and why (≤1000 chars). Shown under the title. |
-| `action` | string | Yes | `email`, `webhook`, `slack`, `discord`, `telegram`, `http_get`, `materialize`, `query_snapshot`, `sheets_append` |
+| `action` | string | Yes | `email`, `webhook`, `slack`, `discord`, `telegram`, `http_get`, `materialize`, `query_snapshot`, `sheets_append`, `drive_file_sync`, `public_sheet_sync`, `email_sheet_sync` |
 | `trigger_type` | string | No | `cron` (default) or `event` |
 | `schedule` | string | Cron only | Cron expression (required for cron jobs) |
 | `event_type` | string | Event only | Event to trigger on (required for event jobs) |
 | `config` | object | Yes | Action-specific config |
 | `retry_config` | object | No | Retry configuration |
 
-> **Always set `title` and `description`** when creating a schedule. They appear in the user's **My schedules** view and the workspace **Admin → Schedules** tab. `PATCH /v1/jobs/{id}` accepts `title` / `description` too (send `null` to clear).
+> **Always set `title` and `description`** when creating a schedule. They appear in the user's **My schedules** view and the workspace **Admin → Automations** page. `PATCH /v1/jobs/{id}` accepts `title` / `description` too (send `null` to clear).
 
 ### Job object
 
@@ -169,6 +189,8 @@ interface EmailConfig {
   useArtifactEmailHtml?: boolean; // Use window.__shareoutExport.emailHtml/emailSubject as the body
   attachArtifactCsv?: boolean;    // Attach window.__shareoutExport.csv
   renderPdf?: boolean;            // Attach a full-height PDF of the rendered page
+  pdfFormat?: 'A4' | 'Letter' | 'Legal'; // Paginate that PDF at this paper size with the page's print CSS
+  pdfLandscape?: boolean;         // With pdfFormat; default portrait
   pdfFilename?: string;
   template_id?: string;           // Use email template (see /v1/templates)
   template_data?: Record<string, unknown>;  // Variables for template interpolation
@@ -193,9 +215,11 @@ window.__shareoutReady = true;   // REQUIRED — tells the renderer data is read
 Contract — every one of these is load-bearing (omitting any silently falls back to the plain `html`):
 
 - **Bootstrap with `await ShareOut.create()`** (not `new ShareOut()`, and there is no `ShareOut.connect()`). If `create()` throws or is misnamed, the page never sets `__shareoutExport` and the email falls back to `config.html`.
-- **Set `window.__shareoutReady = true`** once the page has rendered with data — in *every* code path (success, empty, and error). The renderer waits for this flag before capturing; without it the capture races your async data load and grabs nothing.
+- **Set `window.__shareoutReady = true`** once the page has rendered with data — in *every* code path (success, empty, and error). The renderer waits for this flag before capturing; without it the capture races your async data load and grabs nothing. Report emails always wait for it (up to 12 s); other captures (thumbnails, PDFs, verify) wait only for a page that visibly uses it — the flag is defined at load or an inline script mentions it — so if you set it from a separate `.js` file after async work, also put `window.__shareoutReady = false;` in an inline `<script>` at the top of the page.
 - **Inline every style in `emailHtml`.** Use table-based layout for KPI rows/grids (Outlook ignores fl/grid). The on-page CSS in `<style>`/`<head>` is for the dashboard view only.
 - Keep `html` set to a short plain fallback (e.g. `"<p>Report attached.</p>"`) — it ships only if the render fails, so seeing it in your inbox means the contract above broke.
+
+`renderPdf: true` attaches one continuous page of the screen layout; add `pdfFormat: 'A4'` (or `'Letter'` / `'Legal'`) to get a paginated PDF printed with the page's own `@media print` CSS instead, where a `@page { size; margin }` rule wins over `pdfFormat`.
 
 Pair this with a `query_snapshot` job a bit earlier in the day to refresh the json the page reads (see [QuerySnapshotConfig](#querysnapshotconfig)). Verify a real send with `POST /v1/jobs/{id}/run` and read the delivered email — a successful job status only means it sent *something*, not that the live body was captured.
 
@@ -294,7 +318,7 @@ the message then the snapshot.
 Slack **DM to themselves** (`targetType: 'dm'` with their own `slackUserId`) or an
 email to their own account address — no other channels/recipients. Such a subscription is
 private to its creator: it does not appear in the owner's `GET /v1/jobs?artifact_id=…`
-list, though the artifact owner can still pause/delete it by id. Each run re-checks the creator still has access;
+list, though the page's editors and workspace admins can still pause/delete it by id. Each run re-checks the creator still has access;
 if access was revoked the job auto-pauses.
 
 ### TelegramConfig
@@ -417,6 +441,67 @@ interface QuerySnapshotConfig {
 
 Requires **owner/editor**. Uses `queryConnectionAny` under the hood — per-user warehouse connectors work when the artifact owner has linked credentials. See [../agents/crew.md](../agents/crew.md) for the interactive crew equivalent (`materialize_query`).
 
+**Data-source rules (`materialize`, `query_snapshot`, `sheets_append`; checked when the job is saved and on every run).** The job's owner must be allowed to use the connection in the workspace (an External member: one their member type includes and no one keeps private). On a workspace connection shared with the team, a warehouse query is one read-only statement — a single `SELECT` or `WITH … SELECT`, optionally after a `#standardSQL` line. Anything else is refused when the job is saved, and a run that meets it fails with the reason. The owner's own per-person connection and the page's own connections run as written.
+
+**Writing a page table (`materialize` and `query_snapshot` with a `table` target; checked when the job is saved and on every run, before any query runs).** A table the page shares with the workspace restricted to chosen people ([workspace tables](../team/workspace-tables.md#who-can-use-a-table)) is written only when the job's creator has Can edit on it: someone who can't read it gets `Table "…" not found`, someone who only reads it is told the table is read-only for them, and a run that meets either fails with that reason.
+
+### EmailSheetSyncConfig
+
+An Excel (`.xlsx`) or CSV file emailed — or auto-forwarded — to the page's own address → one tab
+of it replaces the page's dataset `dataset` (JSON rows keyed by the header row). Event-triggered
+only (`trigger_type: "event"`, `event_type: "email.received"`). No model in the loop: the same
+bounded parser and limits as the Drive syncs (8 MB file, 100,000 rows; the email itself up to 25 MB,
+200 emails a day per page), and the write is skipped when the rows are unchanged. Any failure keeps
+the last good data.
+
+```typescript
+interface EmailSheetSyncConfig {
+  dataset: string;      // letters, digits, _ . -, up to 64 — the page reads sdk.dataset(dataset)
+  sheet?: string;       // tab name; empty = the first tab with cells
+  attachment?: string;  // file name, * = anything ("ventas*.xlsx"); empty = the first .xlsx/.csv
+}
+```
+
+Safety (the point of this action):
+
+- **Allowed senders first.** `PUT /v1/artifacts/{id}/email-sync/senders { "senders": ["ana@acme.com"] }`
+  turns the inbox on and returns the `address`. Creating the job with nobody allowed is refused,
+  and so is a whole free-mail domain (`@gmail.com`). While the job exists the list cannot be emptied or given a free-mail domain (also through the inbox API).
+- **Verified senders only.** Mail is bounced unless the header From is on the list and Cloudflare
+  vouches for its domain (DMARC pass, or a DKIM signature by that domain). Each run checks again.
+- Nothing in the mail is executed or rendered; a `.xlsx` must be a real zip, a `.csv` plain text.
+- A failed run emails the job owner the reason in one sentence with what to do (no attachment,
+  wrong type, tab not found, headers but no rows, too big, sender not allowed), in their language; `last_error` holds
+  the same sentence.
+- **The dataset the page reads.** `GET /v1/artifacts/{id}/email-sync` → `suggestedDataset` (the one
+  the live page reads when it reads exactly one; `null` = it reads several, ask). A dataset the
+  page does not read is accepted but the `201` carries a `warning` — the page would stay empty.
+- **One per page and dataset.** A second identical create is `409 DUPLICATE_JOB` with the existing
+  `job_id`; change that one with `PATCH`.
+
+Answers specific to this action:
+
+| Call | Answer |
+|---|---|
+| `POST /v1/jobs` | `201 { job, address, senders, warning? }` · `400 NO_SENDERS` (names `PUT /v1/artifacts/{id}/email-sync/senders` with the page's id) · `400 FREE_MAIL_DOMAIN` · `400 BAD_DATASET_NAME` (says what is wrong and suggests a valid name) · `409 DUPLICATE_JOB { job_id }` |
+| `POST /v1/jobs/{id}/run` | `409 NOT_RUNNABLE { address }` — it runs when mail arrives; nothing changes (no failed run, no `last_error`) |
+| `DELETE /v1/jobs/{id}` | `200 { success, senders_kept }` — the address turns off; the page's data and the sender list stay |
+| `GET /v1/artifacts/{id}/email-sync` | `state`: `off` · `inbox_off` · `waiting_first_email` · `ok` · `failed`, plus a one-line `message`, `lastRejected` (the last bounced email and why), `recentRejected` (up to 5; `canAllow` = a report an allowed mailbox forwarded), `forwarding` (a Gmail forwarding confirmation to open: `requester`, `confirmUrl`) and `limits` |
+
+```json
+{
+  "artifact_id": "art_abc123",
+  "action": "email_sheet_sync",
+  "trigger_type": "event",
+  "event_type": "email.received",
+  "title": "Update by email",
+  "config": { "dataset": "ventas" }
+}
+```
+
+Guide the person through it step by step:
+[../integrations/inbound-email.md#update-a-pages-data-by-email](../integrations/inbound-email.md#update-a-pages-data-by-email).
+
 ### SheetsAppendConfig
 
 Run one connection query and **append the result rows to a connected Google Sheet** — a new dated row-set on every run, so any artifact can keep a growing daily history in a spreadsheet the customer already shares (no dashboard required).
@@ -457,6 +542,99 @@ interface SheetsAppendConfig {
 - Rows are appended **without a header** — set up the header row in the sheet once. `columns` fixes the cell order (recommended); otherwise the first row's key order is used, which can drift.
 - Pair with a slightly-earlier `query_snapshot`/data refresh if the same numbers also feed a dashboard, or just run the query directly here — it's independent.
 - `null`/`undefined` cells become empty strings; objects/arrays are JSON-encoded.
+
+### PublicSheetSyncConfig
+
+One tab of a spreadsheet shared as **"Anyone with the link can view"** (a Google Sheet, or an
+Excel file in Google Drive) → the page's dataset `dataset`, as JSON rows keyed by the header row.
+No Google sign-in: ShareOut builds Google's export URL from the link's file id and fetches only
+from Google's hosts. Every run downloads the file and skips the write when the rows are unchanged.
+
+> **Anyone who has the link can read the file.** Only for data that can be public — never
+> personal or confidential data. Say so to the person before you save; a private file goes
+> through `drive_file_sync` instead.
+
+```typescript
+interface PublicSheetSyncConfig {
+  link: string;       // the share link as pasted: docs.google.com/spreadsheets/d/… or drive.google.com/file/d/…
+  dataset: string;    // letters, digits, _ . -, up to 64 — the page reads sdk.dataset(dataset)
+  sheet?: string;     // tab name; empty = the first tab with cells. Keep it by name (a tab added in front won't move it)
+  fileName?: string;  // label in the UI; each run reads the live title
+}
+```
+
+Check the link first — it saves nothing and names the tabs:
+
+```http
+POST /v1/workspaces/{workspaceId}/sheet-links/inspect
+{ "link": "https://docs.google.com/spreadsheets/d/1Bxi…/edit?usp=sharing" }
+
+200 { "kind": "sheets", "fileName": "Sales 2026.xlsx", "sheets": ["Summary", "Raw"],
+      "sheet": "Summary", "rowCount": 2, "columns": ["Region", "Sales"] }
+```
+
+| Error | Status | Means → tell the person |
+|---|---|---|
+| `NOT_PUBLIC` | 422 | Not shared with anyone who has the link → **Share → General access → "Anyone with the link" → Viewer** (Spanish Google: Compartir → Acceso general → "Cualquier persona que tenga el vínculo" → Lector), then check again |
+| `NOT_FOUND` | 422 | Deleted, or an incomplete link → copy it again with Share → Copy link |
+| `BAD_LINK` | 400 | Not a Google spreadsheet link (folder, document, "Publish to the web", another site) |
+| `NOT_SPREADSHEET` / `TOO_LARGE` / `SHEET_*` | 422 | Not readable as a spreadsheet, or too big |
+| `RATE_LIMITED` | 429 | 60 checks per person per hour |
+
+Workspace members only; saving the job needs owner or editor access to the page (viewers get
+`403`), and the page must be in a workspace.
+
+```json
+{
+  "artifact_id": "art_abc123",
+  "action": "public_sheet_sync",
+  "schedule": "0 11 * * *",
+  "title": "Sync Sales 2026.xlsx from link",
+  "config": { "link": "https://docs.google.com/spreadsheets/d/1Bxi…/edit?usp=sharing", "dataset": "sales_2026", "sheet": "Summary" }
+}
+```
+
+Then `POST /v1/jobs/{id}/run` once so the page has data now (the Inspector does the same).
+
+### DriveFileSyncConfig
+
+One tab of a **private** Google Drive spreadsheet (Excel, Google Sheets, OpenDocument or CSV) →
+the page's dataset `dataset`. It reads through the job creator's own Google consent, which is
+`drive.file`: Google lets ShareOut read **only the files that person picked** in Google's file
+picker. An unchanged Drive revision is skipped (one metadata call per run).
+
+```typescript
+interface DriveFileSyncConfig {
+  provider?: 'google_drive';
+  fileId: string;     // a file the creator picked — GET …/file-imports/sheet-sync → picked.id
+  dataset: string;    // letters, digits, _ . -, up to 64
+  sheet?: string;     // tab name; empty = the first tab with cells
+  fileName?: string;  // label in the UI; each run reads the live name
+}
+```
+
+**Picking the file is the person's click in Google, once — there is no way around it.** Hand
+them the pick link, then read the pick back:
+
+```http
+GET /v1/workspaces/{workspaceId}/file-imports/sheet-sync/pick?return=assistant   → 302 Google consent + picker (their browser)
+GET /v1/workspaces/{workspaceId}/file-imports/sheet-sync
+200 { "available": true, "connected": true, "accountEmail": "ana@acme.com",
+      "picked": { "id": "1DrIvE…", "name": "Stock.xlsx", "pickedAt": "2026-11-18T13:32:10.000Z" } }
+```
+
+- The pick link is opened by the person in **their own browser**: signed out, ShareOut sends them
+  to sign in and back; `&file=<id>` (from a Drive/Sheets link) narrows the picker to that file.
+  With `return=assistant` the last page (English or Spanish) tells them to go back to the
+  conversation and offers "Pick the spreadsheet again" if nothing was picked.
+- `picked` is the last file that person picked in that workspace, visible only to them.
+- A job saved with a `fileId` nobody picked is accepted, but its first run fails with *"The job
+  owner has not chosen this spreadsheet in Google Drive…"*. Run it once after saving.
+- Only the creator can point the sync at another file (workspace admins who can open the page can change the rest; the page's editors pause, resume, run or delete it).
+- Needs a role that may import files (workspace admins and editors) for the pick, and owner or
+  editor access to the page for the job. `available: false` = this instance has no Google client.
+
+Step by step for an assistant: [integrations/spreadsheet-sync.md](../integrations/spreadsheet-sync.md#private-file).
 
 
 ### Weekly Report Email
@@ -537,6 +715,7 @@ interface SheetsAppendConfig {
 
 ## Related
 
+- [Keep a page in sync with a spreadsheet](../integrations/spreadsheet-sync.md) - Guided flow for `public_sheet_sync` / `drive_file_sync`
 - [SDK: Email](../sdk/email.md) - SDK email methods
 - [REST API: Templates](templates.md) - Email templates CRUD
 - [Overview](overview.md) - API intro

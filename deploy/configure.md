@@ -164,7 +164,24 @@ curl -sS -X POST "$ORIGIN/v1/admin/workspaces/$WORKSPACE_ID/members" \
 ```
 
 Inviting people *into* a workspace you administer is a workspace-level operation and
-lives in the workspace Admin → Members tab, not here.
+lives in the workspace Admin → Members page, not here.
+
+---
+
+## 7. Optional: where new accounts came from
+
+Off by default. With `SIGNUP_ATTRIBUTION = "1"` in `wrangler.toml` `[vars]` (then
+`npm run deploy`), a new self-signup records the first shared page it opened, the link's
+UTM tags and the referring host, and each workspace it gets keeps a copy. Operators read it:
+
+```bash
+curl -sS "$ORIGIN/v1/admin/attribution?kind=signups&since=2026-11-01" -H "Authorization: Bearer $SHAREOUT_TOKEN"
+curl -sS "$ORIGIN/v1/admin/attribution?kind=workspaces" -H "Authorization: Bearer $SHAREOUT_TOKEN"
+```
+
+Only turn it on when the operator asks: it sets a 30-day first-party cookie on signed-out
+visitors, and some jurisdictions require consent for that. What is stored and for how
+long, and why it must not drive referral rewards as is: `docs-site/self-host/attribution.md`.
 
 ---
 

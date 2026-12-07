@@ -160,6 +160,29 @@ and each provider doc. `sdk.platform.provider(id).execute(endpointId, opts)` alw
 `/platform/{providerId}/{endpointId}/execute` under the hood; `sdk.platform.execute(providerId, endpointId, opts)`
 is the one-call shortcut for the same thing.
 
+Under an `access_policy` (row-level scope), a scoped viewer can only run a query the author
+declared in `access_policy.queries`, by name: `execute(endpointId, { query: '<name>' })`.
+`connectionId` is optional then (the declaration names the connection) and `params` is ignored.
+See [../core/access-policy.md](../core/access-policy.md).
+
+On a **workspace** data source shared with the team (one credential for everyone), SQL providers
+(BigQuery, Snowflake, Redshift, Aurora, Supabase) run **one read-only statement** per call — a
+single `SELECT` or `WITH … SELECT` — for every viewer, the page's owner included; comments and a
+trailing `;` are removed before it runs. Anything else answers `403 READ_ONLY_REQUIRED`: keep what
+a page writes in its own stores (tables, JSON). `provider(id).prepare(…)` answers `mode: 'proxy'`
+(then call `execute` with the `connectionId`) unless the viewer owns the page and connected that
+source or is a workspace owner/admin. Write SQL plainly: text with a `$`, `'''` or `"""`, a
+backslash in a string, `#` or `//` is read strictly (forbidden words count inside strings too),
+and a query whose comment markers sit inside quoted text there is refused as too complex.
+
+**Who can use the source** (see [../team/data-source-access.md](../team/data-source-access.md)): a
+page runs with the viewer's access and every author's (owner and whoever saved a version). When
+either lacks it, `execute` and `prepare` answer `403 DATA_SOURCE_FORBIDDEN` (`LIMITED_ACCESS` when
+an External member's type is the reason) — show "You don't have access to this data source — ask a
+workspace admin", don't retry. Write endpoints (Sheets updates, a REST `POST`) need **Can use and
+write**. When the source's admin lets pages show their declared queries to people without access,
+a declared query (`query: '<name>'`) runs for any viewer who can open the page.
+
 ### BigQuery pagination
 
 `jobs.query` caps the synchronous response by **payload size**, not only `maxResults`.

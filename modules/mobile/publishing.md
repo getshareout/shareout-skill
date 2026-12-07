@@ -167,7 +167,6 @@ Versions and restore: [api/artifacts.md](../../api/artifacts.md#versions--restor
 | Old content showing | Change `pwa.offline.cacheName` and re-publish |
 | Icon blurry or cropped | Provide a crisp 512×512 PNG; keep content in the maskable safe zone |
 
-```bash
-# Lighthouse PWA audit
-npx lighthouse $ORIGIN/a/my-app --only-categories=pwa
-```
+Lighthouse PWA audit: run Lighthouse on `$ORIGIN/a/my-app` with only the PWA category (Chrome
+DevTools → **Lighthouse** tab, or the CLI installed from Google's own instructions at
+https://developer.chrome.com/docs/lighthouse/overview/).

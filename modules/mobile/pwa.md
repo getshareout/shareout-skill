@@ -335,10 +335,9 @@ pwa: {
 
 ### Lighthouse Audit
 
-```bash
-# Run PWA audit
-npx lighthouse $ORIGIN/a/my-app --only-categories=pwa
-```
+Run Lighthouse on `$ORIGIN/a/my-app` with only the PWA category: Chrome DevTools →
+**Lighthouse** tab, or the Lighthouse CLI installed from Google's own instructions
+(https://developer.chrome.com/docs/lighthouse/overview/).
 
 ### Testing Offline
 

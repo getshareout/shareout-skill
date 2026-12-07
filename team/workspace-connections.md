@@ -27,8 +27,12 @@ Use **`per_user`** when the upstream API authenticates **the person**, not the o
 | OAuth-install platform connectors (Slack, Shopify, …) | ✓ | |
 | Save **my** credentials (`per_user` only) | ✓ | ✓ |
 | Query **shared** generic connector from an artifact | Artifact owner only | |
-| Query **shared** platform connector from an artifact | Artifact owner or member (if not `is_private`) | Same |
+| Query **shared** platform connector from an artifact | Anyone who may use it (and every author of the page) | Same — see [data-source-access.md](data-source-access.md) |
 | Query **per_user** generic connector from an artifact | ✓ (with own token saved) | ✓ (with own token saved) |
+
+**Who can use each connector** is set per source — everyone in the team at a level (sources made before
+this existed: everyone, writes included; new ones: read only) or only chosen people and groups. A source
+someone can't use is not listed to them. Full rules: [data-source-access.md](data-source-access.md).
 
 Platform connectors (`kind: platform`) support OAuth providers (Snowflake, BigQuery, Google Sheets, Shopify, Slack, …). Generic connectors (`kind: generic`, `type: rest_api`, …) cover REST and **GraphQL** (POST + JSON body).
 
@@ -276,6 +280,15 @@ Per-user credential storage for **generic** `rest_api` connectors uses `api_key`
 
 ---
 
+## Remote MCP Servers
+
+An admin adds a remote MCP server: `POST /v1/workspaces/{wsId}/mcp-connections` (UI: catalog →
+**MCP server** → URL → **Add MCP server**). Each member connects their own account in a browser
+(`GET /v1/workspaces/{wsId}/connections/{connId}/mcp/connect` → the server's sign-in; `400
+NO_AUTH_REQUIRED` when it needs none) and `POST …/connections/{connId}/mcp/tools` lists its tools
+(`403 CREDENTIALS_REQUIRED` until connected). A members-only page declares the tools it uses and
+calls them as the viewer: [../sdk/mcp.md](../sdk/mcp.md).
+
 ## Agent Checklist
 
 When building a Teams dashboard that hits an API **per logged-in user**:
@@ -292,6 +305,7 @@ When building a Teams dashboard that hits an API **per logged-in user**:
 
 ## Related
 
+- [data-source-access.md](data-source-access.md) — who can use each connector
 - [api.md](api.md#workspace-connections) — endpoint table
 - [../sdk/connections.md](../sdk/connections.md) — `query`, `fetch`, `materialize`
 - [../sdk/live-data.md](../sdk/live-data.md) — sandbox auth, GraphQL POST shape

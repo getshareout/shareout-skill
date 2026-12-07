@@ -1,0 +1,334 @@
+# Who Can Use A Data Source
+
+Workspace admins choose **who can use each data source** (connector): everyone in the team at a
+level, or only the people and groups they pick. One rule for every surface — pages (SDK), the
+workspace assistant, MCP (Claude, ChatGPT), automations, the catalog, search and the Data page.
+
+Load [SKILL.md](SKILL.md) first. Connectors themselves: [workspace-connections.md](workspace-connections.md).
+Groups of people: [groups.md](groups.md).
+
+## The model
+
+| Setting | Values | Meaning |
+| --- | --- | --- |
+| General access | `team` · `restricted` | `team`: everyone in the team, at `general_level`. `restricted`: only the people and groups the source is shared with. |
+| Level (`general_level`: `use` · `edit`; a share's `level`: `use` · `edit` · `manage`) | | **Can use**: query it (pages, assistant, MCP, automations). **Can use and write**: also run its write endpoints (e.g. Sheets `values.update`/append, a REST `POST`). **Can manage**: also share it with people and groups — only through a share, never as everyone in the team's level (general access, the team's level and the declared-queries switch are owners'/admins'). Each implies the ones before. External members never hold **Can manage** (at most **Can use and write**). |
+| Shares | a person (member or External member) or a group, a level, optional `expires_at` | One share per person or group and source; sharing again changes it. Never clients, guests, or yourself; a manager who isn't an admin never changes a share that includes them (their own, or a group they are in). |
+| `declared_queries_for_all` | bool, default `false`; owners/admins only | Pages may show the results of their **declared queries** (`access_policy.queries`) to viewers who can't use the source. Free queries never. A declared query runs that way only while whoever saved it (recorded per query; changing the policy's `field`, `default` or `rules` rewrites every query) is a member who can use the source; an editor who can't use it can't save one (`PATCH /v1/artifacts/{id}` or publish → `403 DATA_SOURCE_FORBIDDEN`). |
+
+Always:
+
+- **Owners and admins manage every source.** Creating and deleting sources stays admin-only.
+- **External members never get in through `team`.** Their type's sources (Admin → Member types)
+  count as `use`: a source picked by id, or — with `connections: "all"` — every **team** source,
+  never a restricted one. A share to them (or a group they are in) also works.
+- **SQL on a shared credential stays one read-only statement** for everyone, whatever the level, on
+  every path — pages, materialize, scheduled jobs, AI tasks, the assistant — generic Snowflake and
+  BigQuery sources included (`403 READ_ONLY_REQUIRED`).
+- **Automations write through a REST source only with Can use and write**, checked when a job is
+  saved or enabled and before every run, as from a page.
+- **An author who isn't a member** — left the team (removed, or their account deleted), a client,
+  an outside collaborator — keeps for a page what everyone in the team may use, for the versions
+  they saved before their cutoff: the day they left, or for anyone else when data-source access
+  arrived on the instance. **One version saved after it** gives the page no workspace source at all,
+  even through a member's session: `403 DATA_SOURCE_FORBIDDEN`, "This page has changes from someone
+  outside the team, so it can't read the team's data sources — ask a workspace admin." (an admin can
+  add that person to the workspace, or a member can publish the page again as a new one). A former
+  External member gives a page no source at all.
+- **Sources made before this existed** keep today's behaviour: everyone in the team at `edit`
+  (writes included) until an admin changes them. **Sources made from now on** start at
+  `team` · `use` (read only) unless the creator picks otherwise.
+- A source nobody may use (restricted, not shared with them) is **not listed** to them anywhere —
+  Data page, `GET …/connections`, catalog entries derived from it, search, the assistant's snapshot,
+  MCP `list_connections` — and using it anyway answers `403 DATA_SOURCE_FORBIDDEN`: "You don't
+  have access to this data source — ask a workspace admin." (`LIMITED_ACCESS` when an External
+  member's type is the reason.) The connector tools (`query_connection`, `browse_storage`,
+  `read_connector`) and catalog entries answer it exactly like one that doesn't exist. Changes apply
+  on the next request (up to ~60 s in other regions).
+
+## Pages: viewer ∩ authors
+
+A page's live data runs with **the viewer's access and every author's** (the owner and whoever
+saved any version). A page written by someone without access never reads a restricted source, even
+when an admin opens it; a viewer without access gets `DATA_SOURCE_FORBIDDEN` for that block, not the
+numbers. With `declared_queries_for_all` on, a page's **declared queries** on that source run with
+the authors' access for anyone who can open the page; free queries still need the viewer's own
+access. Write endpoints need `edit` from the viewer and every author.
+
+Platform results a page reads are cached for a few minutes in the page's MiniDB beside its data,
+never in its JSON store: `GET /v1/data/{id}/json`, `read_artifact`, webhook `includeArtifactData`,
+export, the page's initial data, the page AI and crew `json_get` / `workspace_data_read` never see
+them, and a cached result is served only to someone the source lets read it. Keys starting with
+`platform_cache:` are reserved (crew `json_set` and materialize refuse them).
+
+Automations (scheduled jobs) and AI tasks run as their owner and check the owner's access on every
+run. Running a catalog metric needs access to its source.
+
+## Admin / manager: who can use it
+
+In Home → **Data**, each source shows a line under its name ("Everyone in the team" or a lock +
+"Only chosen people"); people who can manage it click it to open **Who can use this**. Connecting a
+source asks **"Who can use this data?"** (Everyone in the team · Can use, preselected).
+
+```bash
+# Read it (anyone who can use the source; grants only for managers; 404 for anyone else)
+curl -s "$ORIGIN/v1/workspaces/$WS/connections/$CONN/access" -H "Authorization: Bearer $SHAREOUT_TOKEN"
+
+# Only chosen people (manage level or owner/admin)
+curl -s -X PUT "$ORIGIN/v1/workspaces/$WS/connections/$CONN/access" \
+  -H "Authorization: Bearer $SHAREOUT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"general":"restricted"}'
+
+# Share it with a group (or {"email": "…"} / {"user_id": "…"}), optional end date
+curl -s -X POST "$ORIGIN/v1/workspaces/$WS/connections/$CONN/access/grants" \
+  -H "Authorization: Bearer $SHAREOUT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"group_id":"Analysts","level":"use","expires_at":"2027-03-31"}'
+
+# Change or stop a share
+curl -s -X PATCH  "$ORIGIN/v1/workspaces/$WS/connections/$CONN/access/grants/$GRANT" -d '{"level":"edit"}' -H "Content-Type: application/json" -H "Authorization: Bearer $SHAREOUT_TOKEN"
+curl -s -X DELETE "$ORIGIN/v1/workspaces/$WS/connections/$CONN/access/grants/$GRANT" -H "Authorization: Bearer $SHAREOUT_TOKEN"
+
+# Pick it when creating a source (POST /connections, /mcp-connections; OAuth: ?access=restricted&access_level=use)
+#   "access": { "general": "team", "general_level": "use" }
+```
+
+`GET …/connections` and `…/connections/catalog` add `access: { general, general_level, my_level }`
+per source; `GET …/access` adds `can_change_general` (owners/admins). Errors: `DATA_SOURCE_FORBIDDEN`
+(can't manage it; or general access / the switch from a manager who isn't an admin), `SELF_SHARE`
+(yourself, or a share that includes you), `PERSON_NOT_FOUND` (one answer for no account, a client or
+guest, someone outside), `VALIDATION_ERROR` (`manage` for an External member), `GROUP_NOT_FOUND`,
+`GRANT_NOT_FOUND`, `NOT_A_DATA_SOURCE` (the Slack bot delivers messages; not set per person),
+`503 TRY_AGAIN` (nothing changed — try again); a change that saved but couldn't refresh every session
+right away carries `warning` (it applies within a minute). Every change is in the
+Activity log (`connection.access.update`, `.grant`, `.grant_update`, `.revoke`, with the person or
+group and the level).
+
+## Tables chosen per person
+
+On a SQL source (BigQuery, Snowflake, Supabase, Redshift, Aurora) an owner or admin can set
+**table access** to `restricted`: each listed table then needs its own grant to a person or group
+(`use`), the source's own shares no longer reach its tables, and owners and admins see every table.
+Default `all` (today's behaviour: whoever can use the source uses every table).
+
+```bash
+# Choose tables per person (owners/admins)
+curl -s -X PUT "$ORIGIN/v1/workspaces/$WS/connections/$CONN/access" \
+  -H "Authorization: Bearer $SHAREOUT_TOKEN" -H "Content-Type: application/json" -d '{"table_access":"restricted"}'
+
+# Its tables: the ones you may use; managers get every table + `subjects` (who uses which)
+curl -s "$ORIGIN/v1/workspaces/$WS/connections/$CONN/objects" -H "Authorization: Bearer $SHAREOUT_TOKEN"
+
+# List them again from the database (managers): new tables, missing ones marked; also reads row
+# estimates, comments, primary and foreign keys from the catalog (never table data)
+curl -s -X POST "$ORIGIN/v1/workspaces/$WS/connections/$CONN/objects/refresh" -H "Authorization: Bearer $SHAREOUT_TOKEN"
+
+# First rows of one table or app collection (managers only, ≤ 20, audit-logged; no "AI can use" needed)
+curl -s "$ORIGIN/v1/workspaces/$WS/connections/$CONN/objects/cob_…/rows" -H "Authorization: Bearer $SHAREOUT_TOKEN"
+
+# Exactly these tables for a group (or {"email": …} / {"user_id": …}); [] = none
+curl -s -X PUT "$ORIGIN/v1/workspaces/$WS/connections/$CONN/objects/grants" \
+  -H "Authorization: Bearer $SHAREOUT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"group_id":"Finance","object_ids":["cob_…","cob_…"]}'
+```
+
+When tables are chosen, **every SQL query on that source is checked before it runs** — pages
+(viewer ∩ every author; a declared query shown to everyone needs its writer and every author to have
+each table), the assistant, MCP, automations (as their owner, at save and every run), AI tasks and
+catalog metrics:
+
+- exactly one read statement of up to 32,000 characters and 500 operators, every table it reads allowed, no system
+  tables (`information_schema`, `pg_catalog`, BigQuery `INFORMATION_SCHEMA`, Snowflake
+  `SNOWFLAKE.ACCOUNT_USAGE`), no stage or wildcard tables, only common built-in functions written
+  plainly (a user-defined function can read any table; a quoted function name is refused), casts
+  only to the database's built-in types;
+- every table name is the table the database reads, exactly as it folds case (Postgres lower-cases
+  unquoted names, Snowflake upper-cases them; quoted names and BigQuery as written) and it must be
+  listed; a name without its schema runs only as a listed table of the first schema the source
+  searches (recorded at the last listing), otherwise — or when the list is cut off (more than 2,000
+  tables) — it is refused with "Write the table X with its schema …" (`QUERY_TOO_COMPLEX`): qualify
+  names fully (`schema.table`; Snowflake `SCHEMA.TABLE` or `DATABASE.SCHEMA.TABLE`; BigQuery
+  `dataset.table`, never a bare table); on Postgres-family sources and Snowflake an unquoted name
+  must be letters A–Z, digits and `_` — put any other name in double quotes, exactly as named; on a
+  Postgres-family source whose search path puts its own schemas before `pg_catalog` (or wasn't
+  recorded — the source was never listed in full), functions and casts are refused;
+- what runs is the checked text with comments removed;
+- refusals: `403 TABLE_FORBIDDEN` "You don't have access to the table X — ask a workspace admin."
+  (X is from the query itself) or `403 QUERY_TOO_COMPLEX` "This question needs a simpler query."
+  with a `hint`;
+- only the provider's SQL endpoint runs there (no `tables.list`, `jobs.getQueryResults`,
+  `statements.get`), with no options that change how names resolve (BigQuery `useLegacySql`,
+  `defaultDataset`, another project; Snowflake `parameters`), and the credential is never offered
+  to the browser.
+
+Get the schema from ShareOut, not the database: `data_source_tables` (assistant, MCP) or
+`GET …/objects` give the tables and columns someone can use (`listing.complete` false: write full
+names); `list_connections` shows `tables` for such a source. Each SQL table also carries its data
+model as the catalog gave it at the last refresh, each field only when known: `row_count` (an
+estimate), `description`, `primary_key`, `links` `[{ columns, to: { id, name }, to_columns }]`
+(its foreign keys — use them to write joins) and `linked_from`, plus `pk` / `description` on
+`columns[]`. Links only join tables the caller may use (a hidden table is never named). Empty until
+the tables are refreshed once. The list (tables, views,
+materialized views; Snowflake external/dynamic tables and streams) is read again when tables are
+chosen, when the source is reconnected and about once a day; a table not on it can't be read. Granting a view or a partitioned
+table gives the rows it holds. Recommend connecting a database user that only reads the tables the
+source should ever expose and can't create tables — the database is the outer wall (Supabase
+connects with Supabase's own read-only user, which reads every table: there ShareOut's choice is
+the wall). Audit: `connection.tables.update`, `.grant`,
+`.refresh`. An author who isn't a member any more gives a page no table of such a source.
+
+## Objects inside other data sources
+
+The same setting (`table_access`) chooses, per person or group, a Google Sheets source's spreadsheets,
+an S3 source's folders, a remote MCP server's tools and a REST connector's collections
+(`GET …/objects` → `object_kind` table | sheet | prefix | tool | endpoint, `object_label`). Discovery:
+`POST …/objects/refresh` lists the picked spreadsheets, the top-level folders, the server's tools and a
+REST provider's endpoints; a generic REST API source lists nothing — add collections with
+`POST …/objects` `{ "path": "/orders" }` (covers `/orders/…`) and remove one with
+`DELETE …/objects/{objectId}`. Every call is checked by identity before it is sent: the spreadsheet
+id (or URL, or the picked file) must be granted; an S3 key or list prefix must sit under a granted
+folder (the top level is refused — list a folder); the MCP tool must be granted; a REST path must
+fall in a granted collection. `.`/`..` parts, `%2e`/`%2f`/`%5c`/`%25`, backslashes, full URLs and
+S3 keys with a leading `/` are refused; a REST source with chosen collections doesn't follow
+redirects. A GraphQL or query-routed API can't be split by path (granting that path grants all of
+it); a spreadsheet's `IMPORTRANGE` shows what it imports. Refusal `403 OBJECT_FORBIDDEN` "You don't have access to the folder X …". Knowledge learns
+every collection; on a source with chosen collections, what it learned from one is read only by people
+who may use that collection (page code: the viewer and every author), the sources list
+(`knowledge_status`, `GET …/knowledge/sources`) shows them only those, and what the team confirmed
+needs every collection of the source.
+
+## Copies of its rows
+
+From a source with chosen tables or objects, a materialize, query snapshot, crew or page
+materialize lands only in a page nobody but its owner can open, made by that owner: private (none
+pending from moderation or a publish approval), no password or credentials gate, no collaborators, no grant on it or on any folder above it, no live share link or view code, no table
+shared with the workspace, no Google Sheet sync, no shared download collection. A Sheets append is
+refused. The copy is recorded on the page; while it is there, anything that would open the page to
+someone new (collaborators, grants on it or a folder above it, visibility, a password, a move into a
+folder, a transfer, view codes, share links, shared tables, Sheet syncs, publish approvals) answers
+`409 HOLDS_RESTRICTED_COPY` "This page holds data copied from a data source with chosen tables;
+remove that data first", and a new version stays private. Deleting the table, dataset or JSON key it
+was written to clears it (deleting the job doesn't). Jobs are refused when saved and on every run
+(plain reason); the page endpoint answers `403 COPY_REFUSED`.
+
+Every copy from a workspace source is recorded, whatever its table access (a copy from a source
+whose tables are everyone's holds nothing), and says exactly what of its target is the copy: each
+table row it writes or changes carries it, a JSON copy merged at a field of a key records that field.
+Older copies made by a materialize or query-snapshot job are recorded too (a dataset such a job never
+wrote is not); older ones made without a job aren't. Turning `table_access` to `restricted` answers
+`409 COPIES_TO_REMOVE` with `copies` — each with `id`, `artifact_id`, `page`, `target`, `path` and
+`removes` (`rows`: the rows it wrote or changed; `field`: the JSON field; `key` / `dataset`: one it
+wrote whole, with the fields recorded before its last write — fields merged into it since stay;
+`kept` + `note`: an older job's table copy, whose rows can't be told apart — they and its record stay,
+its page stays held until they are removed and the copy released, and only rows it wrote since go) —
+and a `copies_token`. Send the same `PUT` with `remove_copies: true`
+and that `copies_token` to confirm exactly that list: those copies' own data is deleted (rows typed
+into the same table and other fields of the same key stay) and audited (`connection.copy.remove`,
+response `copies_removed`; kept ones `connection.copy.keep`, `copies_kept`), and the next refresh
+copies again only where the rule allows. A token for
+another list, an expired one (15 minutes) or none answers a new `409` with `stale: true`, and so does
+a copy made or removed meanwhile: nothing changes until the list confirmed is the list as it is.
+
+A page's copies: `GET /v1/artifacts/{id}/copies` (`holds`: it keeps the page private; `writing`: a
+refresh or an AI task is writing it now; `stale`: its data is gone from the page) and `DELETE
+/v1/artifacts/{id}/copies/{copyId}` to release one whose data is gone (its rows deleted, its field
+overwritten, its table, key or dataset removed; audit `connection.copy.release`; `409
+COPY_DATA_PRESENT` while the data is there — delete it instead; `409 COPY_WRITING` while it is being
+written). A copy writes its record before its data and the page is checked again once it wrote: if
+others may open the page by then, what that write wrote goes and the record stays. For
+the page's owner and workspace owners and admins (`404` for anyone else); MCP and the assistant
+`page_copies`, `release_page_copy`.
+
+A held page's deliveries: a webhook with `includeArtifactData`, an email with a PDF, CSV, the page or
+its email HTML, a Telegram or Slack snapshot or PDF, a download link — only to members who can use
+every copied table or object (email account, linked Telegram chat, linked Slack user; a web address,
+a Slack channel, a Telegram group or an unknown chat never), else `409 HOLDS_RESTRICTED_COPY` when
+saved (`POST`/`PATCH /v1/jobs`, `POST …/deliver`, alerts) and skipped with the reason on each send.
+
+AI tasks and the workspace assistant: once a run or conversation has read rows from such a source, it
+writes into a page's tables or JSON only on a page nobody but its owner opens (recording a copy),
+sends only to members who can use what it read (an AI task's `email_send` and `notify_send` go
+through the same delivery check), writes nothing else others read (comments, schedules, page
+edits, skills, the catalog, messages to people who can't use the rows), and sends nothing outside
+ShareOut (an AI task's `web_search` is refused). Knowledge items citing such a
+source's list (`connector:<source>:<list>`), and reading a page's table or JSON key that holds a copy
+(any tool: `read_artifact`, `json_get`, `table_query`, `workspace_data_read`), count as reads too.
+Reads from a source whose tables are everyone's limit nothing, but a write of them into a page is
+recorded as a copy. In a chat others read (a Telegram or Slack group) the assistant reads nothing
+from a source with chosen tables or objects. The assistant's `send_snapshot`/`send_pdf` follow the
+delivery rule (a held page only to the chat of a member who can use it; never a group chat). Renders
+(scheduled PDF, CSV, email HTML, snapshots) run no data-source query: only the page's own data.
+
+Runs started by a run carry its reads, and what they read comes back: an AI task's `pilot_verify`
+(its browser session is the task's run — a data source the page reads there is the task's read, a
+write to the page's tables or JSON keys goes through the copy rule, and once the task read anything,
+every other request that writes — an upload, a materialize, a workspace shared table, a new page, a
+comment, realtime editing — and starting another run answer `403 READ_RESTRICTED_ROWS`; reads, the
+page's own deletes and provider calls still run), the page's crew asked
+from the assistant (the `crew` card) and an alert's crew follow-up. After reads from a source with
+chosen tables or objects, such a run starts only on a page nobody but its owner opens. An alert whose
+metric reads a table or JSON key holding such a copy sends — and so does its crew's follow-up — only
+to members who can use it.
+
+What ShareOut guarantees: its own copies never put rows from such a source where more people can see
+them. People who can read the rows — and the code of their pages, which every author signed off on —
+can still pass on what they see, as with any tool: a page's materialize with `rows`, a `POST`
+through the API, or your own AI tool connected over MCP acting as you. A Sheets range is one path
+segment, encoded whole, so a tab name may hold `/`. On Postgres-family sources, functions,
+operators and casts run only when the recorded search path puts `pg_catalog` first, and a function
+only when the source defines none of its own with that name (extension operators are fine).
+
+## By chat
+
+MCP and the workspace assistant (toolkit `sources`): `data_source_access` (who can use it),
+`set_data_source_access` (general access, level, the declared-queries switch) and
+`share_data_source` (a person by email or a group, a level, `until`, or `remove: true`),
+`share_tables` (a person's or group's tables: `tables` = their whole list, or `add` / `remove`) and
+`refresh_data_source_tables`; `set_data_source_access` also takes `table_access` (`all` |
+`restricted`). `data_source_tables` (toolkit `data`) lists the tables and columns the person can use
+— every table and who uses each for managers. Every change asks first: MCP returns a
+`confirm_token` (call again with it after the person says yes); the assistant shows a card, red
+when it narrows or removes access. Choosing a source's tables names, in that confirm, the pages
+holding copies of its rows — confirming deletes exactly those copies (a list that changed asks
+again). `page_copies` says what a page copied and what keeps it private; `release_page_copy`
+releases a copy whose data is gone (a card). A source the person can't use is never named back to
+them.
+
+## Ask for access
+
+Someone who can't use a source, or a table of it, asks: `request_data_access` (MCP and the assistant;
+`data_source`, `tables`, `level` `use` | `edit`, `note`) or
+`POST /v1/workspaces/{id}/connections/{connectionId}/access/requests`. Owners, admins and whoever
+manages the source see it in Admin → Access, Needs you, an email (admins) and Telegram, and answer
+with `decide_access_request` / `POST /v1/access-requests/{id}`: approving gives the share and the
+tables asked for, through the source's own routes. The answer is the same whether or not the source
+or a table named is there — never confirm one by asking. After a denial the same person can't ask for
+that source again for 7 days.
+
+## Who has access, and why
+
+`who_has_access` (`kind` `connection` or `connection_object`, `object` = name or id; owners/admins,
+or whoever manages the source) lists everyone with access and where it comes from; `what_can_access`
+(owners/admins) lists what one person can use. Admin → Access review shows the same. Nothing the
+person can't open is named to them — admins included: counted, or reviewed without its name. API:
+[api.md](api.md#access-review).
+
+## Agent checklist
+
+1. Before building a page on a source, check `access.my_level` in `GET …/connections`: the page's
+   authors (you included) need `use` (`edit` for write endpoints), and so does each viewer unless
+   the admin turned on `declared_queries_for_all` and the page uses declared queries.
+2. A `403 DATA_SOURCE_FORBIDDEN` from `…/execute` means someone (the viewer or an author) lacks
+   access: tell the person in plain words and offer to ask for it (`request_data_access`); don't
+   retry.
+3. Restricting a source can break pages of people who lose access — say so before narrowing.
+4. On a source with chosen tables, read `data_source_tables` (or `list_connections` → `tables`)
+   before writing SQL, qualify table names fully, and write one plain `SELECT`. A
+   `QUERY_TOO_COMPLEX` asks for a simpler query or a full table name (read its message and
+   `hint`); a `TABLE_FORBIDDEN` means ask an admin for that table — don't work around it.
+
+## Related
+
+- [workspace-connections.md](workspace-connections.md) — creating connectors, per-user credentials
+- [groups.md](groups.md) — groups of people to share with
+- [api.md](api.md#workspace-connections) — endpoint table
+- [../sdk/live-data.md](../sdk/live-data.md) — page queries, declared queries, refusals

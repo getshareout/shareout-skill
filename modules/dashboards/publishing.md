@@ -250,24 +250,28 @@ $ORIGIN_HOST/embed/{slug}   → Embeddable iframe
 ></iframe>
 ```
 
-**Visibility rules:**
-- `public`: Embeddable by default
-- `private`: Cannot be embedded (returns 403)
+**Visibility rules** (the artifact response carries `embed_url`, `embed_allowed`, `embed_origins`):
+- `public`: embeddable anywhere by default. `embed_origins` is optional; set it to limit the sites.
+- Not public (`private` or `workspace`): embeddable only on the sites its owner lists in `embed_origins`, at least one (`*` is refused). Inside the frame a visitor who is not signed in sees a "Sign in to view" card; after signing in (a small popup) they see the page only if they already have access to it. Permissions do not change: same people, same data rules.
+- Pages opened with a one-time code, a password or credentials cannot be embedded.
+- A site is an origin: `https://example.com` (optionally with a port). `http://localhost:PORT` is accepted for local development. A bad value fails the PATCH with the standard error `{ success: false, error, code }`.
+- People: Home → Share → "Insert in another site" does the same (switch, sites, code to paste). Tell the person in plain words ("insert it in your site"), not "iframe" or "origin".
 
 **Configure embedding via API:**
 ```javascript
+// Allow embedding (a non-public page needs embed_origins in the same call or before)
+await fetch('/v1/artifacts/{id}', {
+  method: 'PATCH',
+  body: JSON.stringify({
+    embed_allowed: true,
+    embed_origins: ['https://example.com', 'https://docs.mysite.com']
+  })
+});
+
 // Disable embedding
 await fetch('/v1/artifacts/{id}', {
   method: 'PATCH',
   body: JSON.stringify({ embed_allowed: false })
-});
-
-// Restrict to specific origins
-await fetch('/v1/artifacts/{id}', {
-  method: 'PATCH',
-  body: JSON.stringify({
-    embed_origins: ['https://example.com', 'https://docs.mysite.com']
-  })
 });
 ```
 

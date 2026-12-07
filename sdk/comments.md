@@ -15,10 +15,60 @@ interface CommentsConfig {
   identityMode: 'anonymous' | 'named' | 'authenticated';
   allowReplies: boolean;
   maxDepth: number;
+  /** Guests (no account) may comment after an email code. Unset = follow the folder. */
+  guestComments?: boolean;
 }
 ```
 
+## Guest comments (no account)
+
+Clients reviewing through a link can comment without creating an account. The owner turns
+it on per artifact — `PUT /v1/data/{artifactId}/comments/_config` with
+`{ "guestComments": true }` (`false` turns it off, `null` follows the folder) — or for a whole
+folder: `PUT /v1/workspaces/{wid}/folders/{fid}/guest-comments` `{ "enabled": true }` (admins
+and the folder's creator; `GET` reads it). An artifact without its own setting inherits the
+nearest folder that has it on. `GET …/_config` also returns `guestCommentsEffective`.
+MCP: `set_guest_comments`.
+
+In the app: the folder's **Who has access** panel has an **Allow guest comments** switch
+(folder managers only), and the artifact's **Comments** tab has **Follow folder / On / Off**
+with the effective state (owner only). Point a human there when they ask where to turn it on.
+
+Who can comment as a guest: only on artifacts they can already open without an account — a
+**public** page, or a **password / credentials** page they unlocked (the access cookie is the
+proof). Private and workspace pages stay account-only.
+
+Flow (the viewer's comments panel shows it as **Comment as guest**: name, email, code):
+
+| Method | Path (`/v1/data/{artifactId}/comments`) | Body / result |
+|---|---|---|
+| `GET` | `/_guest` | `{ enabled, guest: { name } \| null }` — only your own name |
+| `POST` | `/_guest/code` | `{ name, email }` → emails a 6-digit code (10 min) |
+| `POST` | `/_guest/verify` | `{ name, email, code }` → sets `shareout_guest_{artifactId}` (HttpOnly, SameSite=Strict, 12 h) |
+| `DELETE` | `/_guest` | Signs the guest out |
+
+- The token is an HMAC over artifact id + name + a keyed email hash, **bound to one artifact**.
+- Guest comments carry `authorType: "guest"`; the email is stored only as a keyed hash and is
+  never returned — no reader (guest or member) can see a guest's address.
+- Guests comment and reply. They cannot resolve, assign, react, approve or `@mention`
+  (mentions are dropped), and `@AI` does nothing. The owner can delete any guest comment.
+- With guests on, `named` and `authenticated` modes require the guest code from anyone
+  without an account; `anonymous` keeps anonymous posting and names verified guests.
+- Writes with the guest cookie must come from a page on this instance (`Origin` check) —
+  `403` / `401` otherwise. Limits: 10 codes / hour per IP and 6 per address, 20 comments /
+  hour per guest and 30 per IP (`429 RATE_LIMIT_EXCEEDED`).
+
+| Code | Meaning |
+|---|---|
+| `401 GUEST_VERIFICATION_REQUIRED` | Guests are on but this request has no valid guest token for this artifact |
+| `403 GUEST_COMMENTS_DISABLED` | Guests are off here, or the requester cannot open the page without an account |
+| `400 INVALID_CODE` | Wrong, expired or used-up code (5 tries per code) |
+
 ## CRUD Methods
+
+Comment `content` is Markdown: the Comments panel and Home render `**bold**`, `*italic*`,
+`~~strike~~`, `` `code` ``, code blocks, lists, `> quotes`, tables, `[links](https://…)`
+(http(s), mailto or a path on the instance) and `@mentions`. Raw HTML is shown as text.
 
 ```typescript
 // Add comment
@@ -50,6 +100,8 @@ getThread(rootId: string): Promise<CommentThread>
 // Toggle an emoji reaction for the current user (sign-in required); returns the new summary
 react(id: string, emoji: string): Promise<ReactionResult>
 ```
+
+`emoji` is one of the viewer's five reactions: 👍 ❤️ ✅ 🎉 👀. Anything else gets `400 INVALID_REQUEST`.
 
 List, reply and single-comment responses include a `reactions` summary scoped to
 the viewer: `{ "👍": { count: 2, mine: true } }`. Reaction changes broadcast over
@@ -99,7 +151,7 @@ The realtime channel also emits `presence` (`{ type: 'presence', count }`) and
 `typing` (`{ type: 'typing', name }`) frames. The built-in comments overlay
 consumes these for live presence ("N others here") and typing indicators.
 
-**Viewer toolbar:** signed-in viewers with comment access see a **Comments** button in the artifact toolbar. It opens reactions (emoji), typing indicators, live presence, and resolve controls. Owners and editors also manage threads from the Home **Inspector → Comments** tab; unresolved threads on artifacts you can see surface in Home **Needs You**.
+**Viewer header:** viewers with comment access see a **Comments** button in the header above the page. It opens a side panel floating on the right (the page stays usable) with reactions (emoji), typing indicators, live presence, and resolve controls. On wide screens it also arms comment mode: a click anywhere on the page, or a text selection, opens a composer right there; the selection is stored as `position.quote` (≤200 characters) and shown on the comment. `position` is capped at 4,096 characters of JSON (`400 POSITION_TOO_LARGE`). Owners and editors also manage threads from the Home **Inspector → Comments** tab; unresolved threads on artifacts you can see surface in Home **Needs You**.
 
 **Notifications:** when a comment @mentions someone or replies to another
 person, that recipient is notified by email and (if linked) Telegram with a deep
@@ -187,7 +239,9 @@ Content-Type: application/json
 { "artifactId": "art_…", "versionId": "ver_…", "approved": true }
 ```
 
-`versionId` defaults to the live version; `"approved": false` withdraws your approval. `GET /v1/home/review?artifactId=…` returns `{live_version_id, live_version_no, can_review, approvals, my_approvals}`. Needs comment access (`403 FORBIDDEN` otherwise). The MCP connector exposes the same actions ([integrations/mcp-connector.md](../integrations/mcp-connector.md)).
+`versionId` defaults to the live version; `"approved": false` withdraws your approval. The artifact's owner hears about each new approval (feed, email, Telegram — once per approver per version, never for their own).
+
+Followers (an `artifact` follow) and collaborators hear about new versions with each version's note (the author's, or the AI "what changed" line). Notices are debounced: an hourly sweep sends one per artifact once publishing has been quiet for 10 minutes, covering every version since the last notice. The publisher is never notified, nor anyone who can no longer open the page. Email follows the **product** email preference and its unsubscribe link; Telegram follows the same opt-out. `GET /v1/home/review?artifactId=…` returns `{live_version_id, live_version_no, can_review, approvals, my_approvals}`. Needs comment access (`403 FORBIDDEN` otherwise). The MCP connector exposes the same actions ([integrations/mcp-connector.md](../integrations/mcp-connector.md)).
 
 ## Ask the AI from a comment
 
@@ -255,7 +309,7 @@ interface Comment {
   resolvedBy?: string | null;
   resolvedAt?: string | null;
   mentions?: string[];
-  authorType?: 'human' | 'agent';
+  authorType?: 'human' | 'agent' | 'guest';
   reactions?: Record<string, { count: number; mine: boolean }>;
   assigneeUserId?: string | null;
   assigneeEmail?: string | null;

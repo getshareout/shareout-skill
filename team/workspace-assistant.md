@@ -14,45 +14,67 @@ Load [SKILL.md](SKILL.md) first.
 
 ## Availability
 
-Gated by the `ai.web_agent` feature flag (`GET …/features` or Admin → AI). On **self-host /
+Gated by the `ai.web_agent` feature flag (`GET …/features`, or read-only under Admin → General → Features). On **self-host /
 OSS**, enable the flag if the dock is missing — do **not** send users to a billing upgrade
 page.
 
-When disabled, the Home agent dock is hidden and the API returns `404`. There is no AI
-credit/billing system in this build — every request is allowed. If no AI provider is
+When disabled, the assistant panel and its top-bar button are hidden and the API returns `404`. There is no plan
+or credit purchase, but a workspace admin can set a **monthly AI budget** (Admin → Billing);
+once it is reached, new AI calls are refused with code `workspace_budget` until the first of
+next month (UTC). (The in-artifact agent also has a per-member daily token cap.) If no AI provider is
 configured (no platform key, no workspace BYO key), the Home agent doesn't error — it
 replies in the chat thread itself: instance admins get an actionable message naming the
 env vars to set (`ANTHROPIC_API_KEY`, `VERCEL_AI_GATEWAY`, or `OPENAI_API_KEY` — e.g.
 `npx wrangler secret put ANTHROPIC_API_KEY`); other members are told to ask their admin.
-Never send anyone to a billing page — there isn't one.
+Never send anyone to buy credits — there is nothing to buy. A reached budget is raised or
+removed by a workspace admin in Admin → Billing.
 
 ## What it can do
 
 | Capability | Notes |
 | --- | --- |
 | Orientation | Lists pages, connectors, and member count from a workspace snapshot |
+| **How ShareOut works** | **`shareout_help`** (`topic`, free text, any language) — the best-matching sections of this skill's guides for a "how do I … in ShareOut" question (sharing a page and who can enter its data, inviting people, join domains, …). Always offered, read-only; MCP `get_help` with `topic` returns the same sections |
 | Proactive daily brief | Once per day, Home fetches `GET /v1/home/agent/brief` and docks a warm AI catch-up in the chat thread |
 | Weekly workspace digest (email) | Monday retention email — new/updated pages (auto TL;DR), stale Sheets flags, activity highlights (product email; no API) |
 | Read-only connector queries | Ad-hoc `SELECT` against connectors with **AI query** enabled (off by default) |
 | Propose schedules | Suggests a cron job (e.g. email a page weekly) — requires explicit confirmation |
 | Named threads | Multiple conversations per user — auto-titled from the first message, rename/delete via API |
 | Per-client notes | Auto-reads each Client's private markdown notes into the workspace snapshot (byte-budgeted); admins can ask the assistant to update them via the `set_client_notes` tool |
+| **Workspace Admin** (owners/admins) | The `admin` toolkit: `list_members` (`include_activity`: last active, pages, inactive 30+ days), `invite_members`, `set_member_role`, `remove_member`, `resend_invite`, `revoke_invite`, `get_member_types`, `set_member_types`. Every change shows a confirmation card in the person's language (removing someone and cancelling an invite are red) and runs the Admin page's own handler — see [admin-portal.md → Admin by chat](admin-portal.md#admin-by-chat) |
+| **Who can use a data source** (owners, admins, anyone who can manage the source) | The `sources` toolkit: `data_source_access` (who can use it; managers see every person and group), `set_data_source_access` (everyone in the team at Can use / Can use and write, or only chosen people; the saved-queries switch), `share_data_source` (a person by email or a group, a level, `until`, or `remove`). Each change shows a card; narrowing or removing access is red. General access, the team's level and the switch are owners'/admins'; External members never get Can manage — see [data-source-access.md](data-source-access.md) |
+| **Who has a skill, a catalog entry, a shared table or a data source** (its author, anyone who can manage it, owners/admins) | The `sharing` toolkit: `get_access` (who has it; managers see every person and group), `set_access` (everyone in the team at Can use / Can edit, or only chosen people; a skill's suggest-changes switch) and `share_access` (a person or a group at Can use, Can edit or Can manage, optional end date, or stop sharing), with `kind` `skill`, `catalog_entry`, `shared_table` or `connection`. Every change is a confirm card; one the user can't use or manage doesn't exist here Also the access review, read-only: `who_has_access` (who has any data source, table, skill, page, folder, file, catalog entry or shared table, and why — owners/admins, or whoever manages it) and `what_can_access` (what one person can use — owners/admins); nothing the user can't open is named. `request_data_access` (toolkit `data`) asks for a data source or its tables for the user |
+| **Workspace health** (every member; owners/admins see all of it) | `workspace_health` (toolkit `automations`): what is failing, late, slow or unread — automations, spreadsheet and email syncs, Knowledge connectors and data sources (owners/admins), slow pages, pages shared a week that nobody opened — each with why it matters, the fix and where. Read only; withheld in a chat others can read. The admin queue (invites, requests, approvals, invoices, budget) stays `admin_attention` |
+| **Ideas for new agents** (owners/admins) | `agent_ideas` (toolkit `automations`): this week's ideas for the workspace, best first, or `dismiss` one with its `idea_id`. To create one, the user taps **Create** on it in Agents |
+| **Groups** (owners/admins) | The `groups` toolkit: `list_groups` (and one group's people and what is shared with it), `edit_group` (create, rename, add or take out people, delete). `share_artifact` / `unshare_artifact` take `group` (a name or id) instead of emails to share a page with a group of its workspace or stop. Every change shows a card in the person's language (taking people out, deleting and stopping a share are red) — see [groups.md](groups.md) |
+| **Access and clients** (owners/admins) | The `access` toolkit: `get_access_settings`, `set_join_domains`, `set_session_length`, `list_access_requests`, `decide_access_request` (a page's owner answers their own requests too, and whoever manages a data source the requests for it); the `clients` toolkit: `list_clients`, `add_client`, `invite_client_person`, `share_folder_with_client`, `remove_client_person`, `revoke_share`, `client_activity`. Every change shows a card in the person's language (taking someone out of a client and stopping a share are red) — see [admin-portal.md → Access and clients](admin-portal.md#access-and-clients) |
+| **Public links and pages** (owners/admins) | The `publishing` toolkit: `get_publishing`, `set_publishing_policy`, `decide_publish_approval` (approvers picked for the request only), `list_workspace_pages` (everyone's pages, private ones too), `set_page_owner`, `pause_page`; and `set_page_visibility` (in `pages`) takes `pages` for several at once and works on any page of the workspace for owners and admins — private or workspace only. Approving and pausing show red cards — see [admin-portal.md → Admin by chat](admin-portal.md#admin-by-chat) |
+| **Workspace settings** (owners/admins) | The `workspace` toolkit: `get_workspace_settings`, `set_workspace_settings`, `set_branding`, `read_activity_log`, `data_access_log`, `admin_attention`, `workspace_usage`, `set_ai_budget`, `list_invoices`. Reads answer in the person's language; the three changes show a plain (not red) confirmation card — see [admin-portal.md → Settings, activity and money by chat](admin-portal.md#settings-activity-and-money-by-chat) |
+| **What waits for an OK** (every internal member; owners/admins see all of it) | The `confirmations` toolkit: `list_confirmations`, `get_confirmation` (its preview only when the user opens its page), `decide_confirmation` (a card with the sealed preview's lines, its page and short id, bound to the action's seal: approving runs exactly what was shown, once; approving is red; audited `via: assistant`), and for owners/admins `list_audit_events` (the audit trail by page, person, confirmation, action or date; `verify` checks the hash chain) and `set_action_policy` (lower only — to confirm or draft; letting an action ask less is done in the app; a card, audited). Not in chats others read — see [admin-portal.md → Approval queues](admin-portal.md#approval-queues) |
 | Workspace search | **`search_workspace`** tool — ranked fuzzy search over pages, folders, datasets, connectors, people, schedules, crew, and alerts (same engine as **⌘K** and `GET /v1/search`) |
+| **Why a page stays private** | **`page_copies`** — what a page copied from data sources and which copies keep it private (its owner, owners and admins); **`release_page_copy`** — a card that releases a copy whose data is gone from the page (audited). Not in chats others read. See [data-source-access.md](data-source-access.md#copies-of-its-rows) |
+| **Rename a page** | **`rename_page`** (`artifact_id`, `name`) — "call it …": the name in the page list, its tab in Home and the browser tab. A rename applies right away with no card (renaming it back is just as easy), through the same `PATCH /v1/artifacts/{id}` as Details; the page's owner or an editor, and only pages of the workspace the chat is in (personal chats: personal pages). "Change the title to X" covers every place the title shows: in the same turn, `rename_page` for the name and `edit_page` for the visible heading and `<title>` (with `publish` for "por siempre" where edit_page has it), only the ones that differ from X |
 | **Present a deck** | **`present_artifact`** — turn a published dashboard/report into a new private slides artifact (AI outline + reveal.js publish) |
 | **Watch a metric** | **`watch_metric`** — one-click table watch; bell alert when a value moves ≥ threshold (hourly sweep) |
-| **File library** | **`list_files`** / **`read_file`** — browse uploads, chat attachments, emailed-in files, and phone shares; see provenance and prior artifacts built from the same file |
+| **File library** | **`list_files`** / **`read_file`** — browse the team's shared **Files** folder (uploads in Home → Files), chat attachments, emailed-in files, and phone shares; see provenance and prior artifacts built from the same file |
 | **Knowledge** | **`knowledge_search`** / **`knowledge_get`** / **`knowledge_entity`** / **`knowledge_facts`** / **`knowledge_status`** — when Knowledge is enabled: cited passages from uploaded Files and pages, distilled notes, entities and quoted facts (same as the MCP connector) |
 | **Build from a file** | Pass `source_file_id` on confirmed **build artifact** after `read_file` — spreadsheets, decks, and CSVs become live pages |
-| Canvas actions (Home only) | Home agent adds tools to search and open artifacts in the workspace canvas |
-| Streaming builds | Confirming a **build artifact** action streams progress steps, then returns the new page URL. The page is published **private**, in the workspace the chat is scoped to (personal on personal Home) |
+| **Page cards** | **`show_artifacts`** (`query`, optional) — the matching pages as cards in the reply (name, last update, owner, its thumbnail when it has one, Open), SSE `cards`. Used when someone asks to see, find or list pages. In Home and the workspace chat API; Home also has `open_artifact` (opens one page in the viewer) and `show_onboarding` (the setup checklist) |
+| **A choice to tap** | **`ask_choice`** (`question`, 2–4 `options`, `other` default true) — when the assistant needs you to pick before it can go on (which page, weekly or monthly), it asks with buttons instead of an open question: SSE `choice` after the reply's text; a tap sends that answer as your next message and the buttons lock. Telegram, WhatsApp and Slack get the question as a numbered list (answer with the number or in words). It ends the turn and writes nothing; not offered on answer-only turns (`POST /v1/ask`, MCP) |
+| Streaming builds | A **build artifact** starts right away on the web (no card: the new page is **private** until you share it) and streams progress steps, then returns the new page URL. It is published in the workspace the chat is scoped to (personal on personal Home). Bots still ask first |
+| The page you have open | From Home's viewer the dock sends the open page (`openPage`), so "make it red" changes that page (**`edit_page`**) instead of building a new one: Edit opens on it and the change lands on its draft, outlined, with Undo and Publish beside it — no card. `publish` (only when the person asked for it to stay: "publish it", "por siempre") publishes it in the same step. Only a page you can read, in the chat's workspace; a page Edit can't change in place (not HTML or Markdown) still gets the confirmation card |
+| Where you are | Every Home turn also sends a page hint (`page: { view, id?, sub?, q? }`: the section — `agents`, `connectors`, `catalog`, `knowledge`, … — and the agent, catalog entry or Knowledge path open, the tab, the search text). It is untrusted: unknown views and badly shaped ids are dropped, and the server re-reads what is on that screen as the person, in the chat's workspace, through the readers its own tools use. The model gets one "Where the person is" block, so "esto", "this" or "lo que falló" mean what is on screen and it never asks what failed. The panel shows the same thing above its input ("Viendo: Agentes · 3 no pudieron terminar", from `POST /v1/home/agent/page`); its × sends the next message without it. Edit mode's context and the open page win |
+| **Agents** | **`get_agent`** (`agent_id`: `crew:…`, `job:…` or `alert:…`) — an agent as the Agents page shows it to the person, its last runs and, for owners and admins, why the last run failed (`failure`: how it stopped, the error, the step that failed). **`run_agent_now`** — its **Run now** (owners and admins, through the same routes): an AI task that only works on its page runs at once and returns how it ended; a send, an alert or an AI task that can email or message people (`email_send` / `notify_send` granted) returns a confirmation card first. Both in the `automations` toolkit, only in the chat's workspace |
 
-Destructive or write actions always go through a **confirmation** step. The assistant cannot mutate data stores, publish artifacts without confirmation, or run non-`SELECT` SQL.
+Changes to what already exists and anything that reaches other people (share, send, invite, delete, publish) always go through a **confirmation** step. A brand-new page is the exception: it is private, so it builds without one. So is a change to the page open on screen or in Edit mode: it lands on the person's draft, where Undo and Publish are right beside it. The assistant cannot mutate data stores or run non-`SELECT` SQL. A card still open comes back with its buttons when you reload or reopen the thread; one that expired (10 minutes) says so.
 
-> **Connector queries are opt-in per connector.** Admins toggle **AI query: On** in Admin → **AI** (or the connectors panel). Use read-only credentials — the SQL guard allows only a single `SELECT` statement.
+> **Connector queries are opt-in per connector.** Admins tick **AI** ("Let workspace AI query this") on the connector in Home → **Data**. Use read-only credentials — the SQL guard allows only a single `SELECT` statement.
+
+**How it answers.** One to three short lines in the person's language and register (vos for Rioplatense Spanish), about what they see — never containers, file names, tags, selectors or tool names. It does what its tools can do instead of sending people to a menu, acts on the likeliest meaning ("change the title to X" = every place the title shows that still differs — name, heading, `<title>` — in one turn, without explaining the ones already right), reads "for good", "por siempre" or "publicalo" as publish, and builds a new need right away with defaults for that kind of business, asking at most one question. Judged by `npm run eval:assistant` (`shareout-app/evals/assistant/`).
 
 ## UI
 
-On workspace Home, **Ask your workspace…** sits in a bottom **chat composer** with two states: a **resting pill** (workspace fully visible) and an open **sheet** (bottom panel over a dim scrim). The sheet shows the thread list and composer; drag the top grip to resize, double-click the grip to toggle full height, minimize or Escape to return to the pill. Streaming replies arrive over Server-Sent Events (SSE). Inline **confirmation cards** and rich widgets render in the thread.
+In the workspace, the **Assistant** button in the top bar (or **⌘J** / **Ctrl J**) opens the chat on any page, and Home's ask box sends into the same chat. On a wide screen it is a **panel on the right, next to the page**, that stays open while you move around (drag its left edge to resize); tablets get it floating over the page, phones full screen. An artifact opened on its own (a shared link, a new tab) has an **Assistant** button in its top bar for the workspace's internal members: it opens the same chat in a side panel on that page, without leaving it. Streaming replies arrive over Server-Sent Events (SSE). Inline **confirmation cards** and rich widgets render in the thread.
 
 ### Voice input
 
@@ -60,7 +82,7 @@ When the browser supports recording, a **microphone** button appears in the comp
 
 ### File attachments
 
-A **paperclip** in the composer uploads a file into your asset library and attaches it to the next message. The assistant sees a `[Attached file: … — file id …]` reference and can call **`read_file`** to parse spreadsheets (sheet schemas + sample rows), presentations (slide text), or plain text before proposing a **build artifact**.
+A **paperclip** in the composer uploads a file into your asset library and attaches it to the next message. The assistant sees a `[Attached file: … — file id …]` reference and can call **`read_file`** to parse spreadsheets (sheet schemas + sample rows), presentations (slide text), PDFs and Word files (text; scans transcribed), photos (their words or a short description) or plain text, then propose the next step: **`update_dataset_from_file`** (replace one of a page's datasets with a spreadsheet's rows), **`add_table_row`**, or a **build artifact**. Photos and files sent to the [Telegram and WhatsApp bots](../agents/telegram.md#photos-and-files) arrive the same way.
 
 If you **Share → ShareOut** from another app on a phone with the ShareOut PWA installed, Home opens with the file already attached in the composer — ready to ask *"turn this into a dashboard."*
 
@@ -75,11 +97,12 @@ All routes require a signed-in session or bearer token and workspace membership.
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/v1/home/agent/brief?workspace=` | Proactive daily catch-up (`workspace` slug/id optional for team Home) |
-| `POST` | `/v1/home/agent/chat` | Send a message; SSE stream. Body: `{ "text": "…", "threadId?": "…" }` |
+| `POST` | `/v1/home/agent/chat` | Send a message; SSE stream. Body: `{ "text": "…", "threadId?": "…", "openPage?": { "artifactId": "…" }, "page?": { "view": "agents", "id?": "crew:…", "sub?": "…", "q?": "…" } }` — `openPage` names the page open in the viewer (ignored unless you can read it and it is in this workspace); `page` says where the person is (re-read on the server as them, in this workspace). A change to it arrives as `ui_action` `{ kind: "edit_page", artifactId, slug, name, instruction, publish }`; from Edit mode as `page_patch` `{ artifactId, changeId, response, instruction, publish? }` |
+| `POST` | `/v1/home/agent/page` | `{ "page": {…}, "lang": "es" }` → `{ "label" }`: the line the panel shows for that page hint (`null` for an unknown view) |
 | `POST` | `/v1/home/agent/transcribe?seconds=` | Transcribe a voice clip from the mic (raw audio body, `Content-Type` = blob MIME). Returns `{ "text": "…" }`. |
 | `POST` | `/v1/home/agent/confirm` | Approve a pending action `{ "token": "…" }` — JSON or SSE for builds |
 | `GET` | `/v1/home/agent/threads` | List named threads |
-| `GET` | `/v1/home/agent/threads/{id}?before=` | Paginated messages in a thread |
+| `GET` | `/v1/home/agent/threads/{id}?before=` | Paginated messages in a thread. An assistant message that ended with a card has `approval`: `{ "state": "pending", "token", "prompt", "card" }` (still open), `{ "state": "done" }` or `{ "state": "expired" }` |
 | `POST` | `/v1/home/agent/threads/{id}/rename` | `{ "title": "…" }` |
 | `DELETE` | `/v1/home/agent/threads/{id}` | Delete a thread |
 | `GET` | `/v1/home/agent/media/{token}` | Fetch media the assistant attached |
@@ -114,17 +137,27 @@ The response is `text/event-stream`. Notable events:
 | --- | --- |
 | `thread` | New thread created `{ id, title }` — omitted when continuing an existing `threadId` |
 | `text` | Streamed assistant reply chunk |
-| `confirm` | Action needs approval — includes `token` and rich `card` |
-| `build_step` | Progress label during confirmed artifact build |
+| `tool` | The name of a tool the turn called `{ name }` — never shown; lets a client or the assistant eval see which tool answered |
+| `cards` | Page cards `{ items: [{ id, name, slug, updated_at, owner_name, thumb_url }] }` (`show_artifacts`; `thumb_url` is an access-checked `/t/…` path or null) |
+| `choice` | A question with answers to tap `{ question, options, other }` (`ask_choice`); the turn ends on it — send the picked option as the next message |
+| `confirm` | Action needs approval — includes `token` and rich `card` (`title`, `subject`, `detail`: what happens and to whom in plain words, `lines`: the people) |
+| `build` | A new page to build now `{ token, name }` — post the token to `confirm` to run it and follow its steps (the dock does so at once) |
+| `build_step` | Progress label during an artifact build |
 | `build_done` | Build finished — `url`, `slug`, `artifactId` |
 | `done` | Turn complete |
 | `error` | User-safe error message |
 
 Omit `threadId` to start a new thread (auto-titled from the first message). Rate limits apply per user and per workspace.
 
+`POST /v1/workspace/{id}/agent/chat` takes the same optional `openPage: { artifactId }` (the page on the
+person's screen) and `page: { view, id?, sub? }` (where they are) as Home's chat; both are re-read on the
+server as the person, in that workspace only, and dropped when they don't fit. A change to the open page
+asks first with a card, unless `openPage.onScreen` is `true`: then it comes back as `ui_action` `edit_page`
+for the client to make on the page's draft (as Home does).
+
 ### Confirm a proposed action
 
-When the assistant proposes something that needs approval (e.g. creating a schedule or building a page), it returns a confirmation token. Post it within 10 minutes:
+When the assistant proposes something that needs approval (e.g. creating a schedule or building a page), it returns a confirmation token. Post it within 10 minutes; a token runs once (a second confirm answers `410`):
 
 ```http
 POST /v1/home/agent/confirm
@@ -134,7 +167,8 @@ Content-Type: application/json
 { "token": "pending-action-token" }
 ```
 
-Build actions stream SSE progress; other actions return `{ "ok": true, "text": "…" }`.
+Build actions stream SSE progress; other actions return `{ "ok": true, "text": "…" }`, in the
+language of the card the person confirmed.
 
 ## Per-client notes (external sharing)
 
@@ -150,17 +184,18 @@ Manage in **Admin → Sharing → [client] → Notes about this client**. See [e
 
 ## Setup checklist (onboarding)
 
-When a user joins a workspace in the last **14 days**, Home auto-opens the chat sheet with a localized **setup checklist** — a progress ring and inline action buttons, no model call on first paint. External sharees get no checklist. On **Personal home** (no workspace), a shorter **personal** track runs instead (publish → try assistant → share → get the skill).
+When a user joined a workspace in the last **14 days** (counted from accepting the invite) — or the account is that new, on **Personal home** — the chat prepares a localized **setup checklist**, with no model call. It does not pop open: the **Assistant** button in the top bar shows an unread dot. Until the user has a first artifact, the greeting offers starter chips instead; after that a **Get set up** card shows a progress ring and **only the next undone step**, with one button that does it. External sharees get no checklist.
 
-| Track | Tasks (live-derived) |
+| Track | Steps, in order (`src/onboarding/tasks.ts`) |
 | --- | --- |
-| **Admin** (`owner`/`admin`) | First artifact, connect data, Telegram, Slack (skippable), metric alert, acknowledge skill |
-| **Member** | Explore artifacts, leave a comment, Telegram, publish via skill |
-| **Personal** (solo home) | First artifact, try assistant, share a page, acknowledge skill |
+| **Admin** (`owner`/`admin`) | `first_artifact` · `data_source` · `invite_team` (skippable) · `alert` |
+| **Member** | `first_artifact` (opens the **New** menu) · `connect_agent` (skippable) · `explore` · `comment` |
+| **Personal** (solo home) | `first_artifact` · `try_assistant` · `share_page` |
 
-- Each task button runs the right action (`ask` seeds guided chat, `nav` opens a lens, `page` opens Settings, `skill` opens the skill library).
+- Each step's button runs its action: `ask` seeds a guided chat, `nav` opens a lens, `page` opens a connect page in a new tab, `skill` opens the skill library, `invite` opens **Invite people**, `new` opens the **New** menu.
+- Skippable steps have **Skip** and don't count toward the percentage, so 100% stays reachable.
 - Ask *"how do I get started?"* anytime — the assistant calls **`show_onboarding`** to render the same checklist in the dock.
-- Returning after OAuth (e.g. Telegram) or completing a connector auto-crosses items off.
+- Steps cross themselves off from live signals: returning to the tab after connecting an agent or a data source updates the card.
 - At **100%**, a one-shot celebration fires once (`POST /v1/home/onboarding/celebrate`); established workspaces are backfilled so it never retro-triggers.
 - Dismiss with the checklist control (`POST /v1/home/onboarding/dismiss`). Status: `GET /v1/home/onboarding?workspace=`.
 
@@ -176,11 +211,11 @@ Content-Type: application/json
 { "agent_query_enabled": true }
 ```
 
-Or use **AI query: On/Off** in Admin → **AI**. Only warehouse connectors (Snowflake, BigQuery, Postgres, etc.) support ad-hoc queries.
+Or tick **AI** ("Let workspace AI query this") on the connector in Home → **Data**. Only warehouse connectors (Snowflake, BigQuery, Postgres, etc.) support ad-hoc queries.
 
 ## Related
 
-- [admin-portal.md](admin-portal.md) — Admin → AI tab
+- [admin-portal.md](admin-portal.md) — Admin → AI & models (model, BYO key) and Billing (budget)
 - [external-sharing.md](external-sharing.md) — per-client notes for external sharing Clients
 - [workspace-connections.md](workspace-connections.md) — define connectors the assistant can see
 - [api.md](api.md) — endpoint table

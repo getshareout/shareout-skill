@@ -1,7 +1,5 @@
 ---
 name: "shareout-deploy"
-version: "1.2.0"
-updated_at: "2026-07-27T20:30:00Z"
 description: "Install and deploy a self-hosted ShareOut instance on the user's Cloudflare account. Use when the user wants to install ShareOut, self-host, Deploy to Cloudflare, set up their Artifact World, configure domain/DNS/secrets for ShareOut, or get a fresh instance running in minutes — including when they do not have a Cloudflare account yet."
 ---
 
@@ -86,12 +84,11 @@ user to install them):
 | **durable-objects** | DO migrations, Workers Paid, realtime/tables issues |
 | **cloudflare-email-service** | Optional: emailed one-time codes and lifecycle mail |
 
-**Install hints (if missing):**
-
-```text
-npx skills add cloudflare/skills   # community pack often includes wrangler + workers skills
-# or clone / enable: cloudflare, wrangler, workers-best-practices, durable-objects
-```
+**If they are missing:** Cloudflare publishes these skills itself. Point the user to
+Cloudflare's own install instructions for its agent skills (Cloudflare docs, or the
+`cloudflare/skills` repository on GitHub) and let them install them in their agent. Do not
+improvise an install command. Without them, follow `deploy/cloudflare.md` and the official
+docs below.
 
 Those companion skills assume the user **already has** a Cloudflare account and focus on
 CLI/config. For **no account yet**, use the bootstrap below — then switch to wrangler /
@@ -106,6 +103,7 @@ over model memory for pricing and dashboard clicks.
 | Workers + Pages signup | https://dash.cloudflare.com/sign-up/workers-and-pages |
 | Workers get started | https://developers.cloudflare.com/workers/get-started/guide/ |
 | Wrangler | https://developers.cloudflare.com/workers/wrangler/ |
+| Wrangler install / update | https://developers.cloudflare.com/workers/wrangler/install-and-update/ |
 | Deploy to Cloudflare button | https://developers.cloudflare.com/workers/platform/deploy-button/ |
 | Custom domains | https://developers.cloudflare.com/workers/configuration/routing/custom-domains/ |
 | D1 | https://developers.cloudflare.com/d1/ |
@@ -126,9 +124,13 @@ get them from zero → logged-in Wrangler + Workers Paid in a few guided minutes
 
 ### Detect first
 
+Get the code first ([A0](#a0-get-the-code)). Every `npx wrangler` in this skill then runs from
+its `shareout-app/` folder, with the Wrangler version the repo pins as a dev dependency — never a
+fresh download.
+
 ```bash
 node -v                    # need >= 24 for ShareOut
-npx wrangler --version     # install via npm if missing (wrangler skill)
+npx wrangler --version     # from shareout-app/; missing? see "Command missing" below
 npx wrangler whoami        # success = already ready → skip to Path A
 ```
 
@@ -136,7 +138,7 @@ npx wrangler whoami        # success = already ready → skip to Path A
 |-----------------|---------|------|
 | Shows account email / Account ID | Logged in | Confirm Workers Paid, then Path A |
 | Not logged in / auth error | No CLI session | Signup (if needed) → `wrangler login` |
-| Command missing | No wrangler | `npm i -D wrangler@latest` in the app, or use `npx wrangler` |
+| Command missing | Not in `shareout-app/`, or its dependencies are not installed | Finish [A0](#a0-get-the-code) and run it from `shareout-app/`. Wrangler outside the repo: Cloudflare's own install guide (*Wrangler install / update* in the docs table above) |
 
 Also ask once: “Do you already have a Cloudflare account?” If no / unsure → step Z1.
 
@@ -164,7 +166,7 @@ charge; see current numbers on the pricing page — do not invent fees).
 
 ### Z3. Connect the agent (`wrangler login`)
 
-On their machine (or the agent’s terminal if it can open a browser):
+On their machine (or the agent’s terminal if it can open a browser), from `shareout-app/`:
 
 ```bash
 npx wrangler login
@@ -214,39 +216,42 @@ deploy. That is the five-minute path.
 
 ## Path A — CLI deploy (recommended)
 
-### A0. Preconditions
+### A0. Get the code
+
+Get ShareOut and install its dependencies by following the repository README's own steps,
+[Deploy → A. One command](https://github.com/getshareout/shareout#a-one-command-recommended),
+or the docs site's [Install / self-host](https://docs.shareout.site/self-host/overview/) guide.
+Point the user there instead of typing a download-and-install one-liner; the README is the
+version that stays current. Already have a checkout? Use it.
+
+The result is a `shareout/` folder whose `shareout-app/` holds the Worker, with Wrangler
+installed as one of its dev dependencies.
+
+### A1. Preconditions (from `shareout-app/`)
 
 ```bash
-node -v          # >= 24
-npx wrangler --version   # v4.x
+node -v                  # >= 24
+npx wrangler --version   # v4.x, the repo's own copy
 npx wrangler whoami      # must be logged in; else Path 0 → npx wrangler login
 ```
 
 If `whoami` fails or they have no account → [Path 0](#path-0--no-cloudflare-account-yet-agent--human) first.
-### A1. Clone, install, deploy
 
-Either works:
-
-```bash
-git clone https://github.com/getshareout/shareout.git
-cd shareout
-npm run deploy
-# root package.json → npm ci + deploy inside shareout-app/
-```
+### A2. Deploy (from `shareout-app/`)
 
 ```bash
-cd shareout/shareout-app
-npm ci
 npm run deploy
 # provision:cf → D1/R2/KV + SESSION_SECRET + SHAREOUT_BASE_URL → migrations → wrangler deploy
 ```
+
+From the repo root, `npm run deploy` does the same inside `shareout-app/`.
 
 First deploy can take several minutes (bundle builds via `predeploy`). Do not kill it early.
 
 Read the workers.dev URL from wrangler output → that is `ORIGIN`
 (`https://{worker-name}.{account-subdomain}.workers.dev`).
 
-### A2. Continue [Post-deploy](#post-deploy-always)
+### A3. Continue [Post-deploy](#post-deploy-always)
 
 ---
 
@@ -254,14 +259,12 @@ Read the workers.dev URL from wrangler output → that is `ORIGIN`
 
 Workers Builds will fail or ship a broken Worker unless settings match this:
 
-1. Open the repo README Deploy button, or:
+1. The human clicks the **Deploy to Cloudflare** button in the repository README
+   ([Deploy → B](https://github.com/getshareout/shareout#b-deploy-to-cloudflare-button);
+   how the button works: *Deploy to Cloudflare button* in the docs table above).
 
-   ```
-   https://deploy.workers.cloudflare.com/?url=https://github.com/getshareout/shareout/tree/main/shareout-app
-   ```
-
-   Prefer the **`…/tree/main/shareout-app`** URL. Repo-root Deploy often errors with
-   *Could not detect a directory containing static files*.
+   Its target must be the **`shareout-app`** folder (`…/tree/main/shareout-app`). A repo-root
+   deploy often errors with *Could not detect a directory containing static files*.
 
 2. In build settings (verify every line — defaults are wrong):
    - **Git branch:** the branch you intend (dashboard often defaults to `main`)
@@ -272,7 +275,8 @@ Workers Builds will fail or ship a broken Worker unless settings match this:
 5. Agent continues from [Post-deploy](#post-deploy-always).
 
 If the build already ran with bare `wrangler deploy`, do not keep poking the dashboard —
-clone locally, `npm run deploy` once from `shareout-app/`, then re-check `/health`.
+get the code locally ([A0](#a0-get-the-code)), `npm run deploy` once from `shareout-app/`, then
+re-check `/health`.
 
 ---
 
@@ -421,6 +425,7 @@ Do these only if the user asked — order of value:
 | Company domain | Custom domain on Worker + update `SHAREOUT_BASE_URL` | [cloudflare.md](cloudflare.md#custom-domain) |
 | Workspace subdomains | Wildcard DNS `*.company.com` → Worker | [cloudflare.md](cloudflare.md#workspace-subdomains) |
 | Google login | `GOOGLE_CLIENT_ID` / `SECRET`; callback `$ORIGIN/auth/callback` | secrets (`docs-site/src/content/docs/self-host/secrets.md` in the `getshareout/shareout` repo) |
+| Microsoft login | `MICROSOFT_CLIENT_ID` / `SECRET` (+ optional `MICROSOFT_TENANT`); callback `$ORIGIN/auth/microsoft/callback` | [cloudflare.md](cloudflare.md#sign-in-with-microsoft) |
 | Emailed one-time codes | Email binding / Email Routing | skill **cloudflare-email-service** |
 | Split artifact CDN | Second host + `ARTIFACT_ORIGIN` | optional hardening |
 | Docs site | Deploy `docs-site/` separately; set `DOCS_HOST` + `DOCS_ORIGIN` | optional |

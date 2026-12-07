@@ -84,6 +84,7 @@ device-flow clients keep working, and adds `code` + `hint`:
 | `VERSION_NOT_FOUND` | 404 | Version doesn't exist |
 | `SLUG_TAKEN` | 409 | Slug already in use |
 | `INVALID_SLUG` | 400 | Slug format invalid |
+| `INVALID_PATH` | 400 | A file path in `files` is unsafe (`..`, leading `/`, backslash, empty or `.` segment, control character, over 512 characters). `hint` names the path; rename it and publish again |
 | `VISIBILITY_HELD` | 202 | `PATCH` accepted but public visibility was held by instance policy (`OPEN_VISIBILITY_DISABLED`, publisher not in the rollout) — no paid entitlement involved. Visibility falls back to `workspace` (approval-gated) or `private`; response includes `message` and, for `POST /v1/publish`, a `notice` string instead — see [Error recovery](#error-recovery) |
 | `MODERATION_HELD` | 202 | `PATCH` accepted but an automated content-safety check on the transition to `public` didn't clear instantly. Artifact stays `private`; response includes `message` and optional `reason`. Re-checked automatically within the hour and restored to `public` on its own — no re-publish needed. See [artifacts.md § Visibility](artifacts.md#patch-v1artifactsid) and [Error recovery](#error-recovery) |
 
@@ -121,7 +122,7 @@ device-flow clients keep working, and adds `code` + `hint`:
 | Code | Status | Description |
 |------|--------|-------------|
 | `EMAIL_RATE_LIMITED` | 429 | Daily email cap |
-| `CONFIG_ERROR` | 500 | Email binding missing |
+| `EMAIL_UNAVAILABLE` | 503 | Instance has no `EMAIL` binding (`notify-owner`, `send-report`) |
 | `INVALID_RECIPIENT` | 400 | Invalid email address |
 
 ## Job Errors
@@ -233,7 +234,7 @@ different surfaces handle it differently:
   for admins and "ask your admin" for everyone else.
 
 Either way, tell them to ask the instance operator to set a provider key or add a
-workspace BYO key in Admin → AI — never suggest a billing upgrade.
+workspace BYO key in Admin → AI & models — never suggest a billing upgrade.
 
 ## Related
 

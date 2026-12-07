@@ -1,6 +1,6 @@
 # Workspace Publish Governance
 
-Workspace owners and admins can gate when **members** take workspace artifacts to public visibility. Personal artifacts (no `workspace_id`) are unaffected. Workspace `owner` and `admin` roles bypass the member approval flow.
+Workspace owners and admins can gate when workspace artifacts go to public visibility. Personal artifacts (no `workspace_id`) are unaffected. The policy applies to everyone who publishes or changes a page's visibility, owners and admins included; only the **Admin → Artifacts** visibility action sets `public` directly (the chat tools never do).
 
 Load [SKILL.md](SKILL.md) first.
 
@@ -23,7 +23,10 @@ Content-Type: application/json
 { "policy": "require_approval", "approvals_required": 2 }
 ```
 
-`approvals_required` is `1`–`10` when policy is `require_approval`. Writes require workspace `admin` or `owner`.
+`approvals_required` is `1`–`10` when policy is `require_approval`; a `PATCH` without it stores `1`. Writes require workspace `admin` or `owner` and are audit-logged (`publish_policy.update`).
+
+`prohibit` blocks new public links only: pages that are public already stay public until someone
+makes them private (Admin → Artifacts, or `set_page_visibility` by chat).
 
 ## Gate behaviour
 
@@ -85,12 +88,19 @@ When `require_approval` is active, members and admins can drive the flow in the 
 
 | Surface | Who | What |
 | --- | --- | --- |
-| **Admin → Settings** | `admin`/`owner` | Set policy (`allow` / `prohibit` / `require_approval`) and `approvals_required` (1–10). |
+| **Admin → Publishing** | `admin`/`owner` | Set policy (`allow` / `prohibit` / `require_approval`) and `approvals_required` (1–10); the same page lists publish approvals waiting for you (sidebar badge). |
 | **Home bulk visibility** | Member requester | Changing visibility to `public` opens an approver picker (exactly N workspace members). |
 | **Editor visibility select** | Member requester | Same picker when a held change needs nomination. |
 | **Approvals queue** | Any member | Left-nav **Approvals** view + badge; nominated approvers approve/reject; requesters see pending items. |
 
 `PATCH /v1/artifacts/{id}` with `{ "visibility": "public" }` returns **202** with `approval_required: { required, artifact_id, visibility, workspace_id }` when the gate holds the change — same shape as publish. Do not treat this as a successful open visibility flip until approvers act.
+
+## By chat
+
+Owners and admins can do all of this from the workspace assistant or an AI app over MCP: `get_publishing`
+(policy, requests waiting, pages public now), `set_publishing_policy`, `decide_publish_approval` (only
+the approvers picked) and `set_page_visibility` (private or workspace) — see
+[admin-portal.md → Admin by chat](admin-portal.md#admin-by-chat).
 
 ## Agent checklist
 

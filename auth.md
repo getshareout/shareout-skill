@@ -53,6 +53,9 @@ Store credentials locally at `~/.shareout/credentials`:
 }
 ```
 
+Or from the environment: `SHAREOUT_TOKEN` (token) and `SHAREOUT_ORIGIN` (instance URL).
+Either source is enough to call the API; an agent that finds only the env vars uses them.
+
 ## Log in with Google (device login)
 
 For a user who **already has a ShareOut account** — most importantly one **invited to a workspace by email** — anonymous `create-account` is wrong: it would strand them in a fresh headless account instead of their real one. Device login signs them in as themselves via Google and returns an `so_` token to the CLI.
@@ -226,29 +229,26 @@ Content-Type: application/json
 
 ### Link Email (Optional)
 
-Optionally associate an email with the account.
+Associate an email with the account by proving you receive mail there: request a code,
+then submit it.
 
 ```http
-POST /v1/auth/link-email
+POST /v1/auth/link-email/start
 Authorization: Bearer so_xxx
 Content-Type: application/json
 
-{
-  "email": "user@example.com"
-}
+{ "email": "user@example.com" }
 ```
 
-**Response (200):**
-```json
-{
-  "success": true,
-  "email": "user@example.com"
-}
+```http
+POST /v1/auth/link-email/verify
+Authorization: Bearer so_xxx
+Content-Type: application/json
+
+{ "email": "user@example.com", "code": "123456" }
 ```
 
-**Error Codes:**
-- `INVALID_EMAIL` (400): Invalid email format
-- `EMAIL_IN_USE` (409): Email already linked to another account
+`POST /v1/auth/link-email` (without a code) returns `403 EMAIL_VERIFICATION_REQUIRED`.
 
 ---
 
@@ -402,9 +402,9 @@ For **private artifacts**, viewers authenticate differently:
 
 For artifacts with `share_with` emails and `auth_method: "google"` (the default for email-gated private pages):
 
-- Viewers open the artifact login page and choose **Sign in with Google** **or** enter their email for a **6-digit one-time code**.
+- Viewers open the artifact login page and choose **Sign in with Google**, **Sign in with Microsoft** (when the instance sets `MICROSOFT_CLIENT_ID` / `SECRET`; personal and work/school accounts) **or** enter their email for a **6-digit one-time code**.
 - The email must match the artifact's collaborator list (populated from `share_with` at publish time).
-- Both paths mint a `shareout_session` cookie; the Worker resolves the verified email the same way for row-level `access_policy`.
+- Every path mints a `shareout_session` cookie; the Worker resolves the verified email the same way for row-level `access_policy`.
 
 **Email OTP flow (browser or API):**
 

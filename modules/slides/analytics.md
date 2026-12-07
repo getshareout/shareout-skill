@@ -1,6 +1,6 @@
 # Deck viewer analytics & tracked links
 
-Turn a published deck into a sales surface: capture who viewed it, how far they got, and where they lingered — with per-recipient **tracked links** and an **open alert** email. Full method signatures live in [sdk-api.md](./sdk-api.md); this is the intent-level guide.
+See how a published deck is read: views, how far people get and where they spend time, with per-recipient **tracked links** and an **open alert** email. Recipients of a tracked link are told what the sender sees, on the page ([below](#the-recipient-is-told)). Full method signatures live in [sdk-api.md](./sdk-api.md); this is the intent-level guide.
 
 ## Capture is automatic
 
@@ -42,6 +42,10 @@ Open gates (`gate: 'none'`) attribute automatically — nothing to wire.
 ## Open alerts
 
 When a recipient opens a **tracked link**, the deck owner is emailed (e.g. *"Acme Corp opened Q3 Proposal"*), deduped to one email per link per 30 min. Anonymous public views stay quiet.
+
+## The recipient is told
+
+A page opened through a live tracked link (`?l=lnk_…`) always shows the recipient one line at the bottom: *The sender sees when you open this link, which slides you view and for how long, your device and country.* (es: *Quien envió este link ve cuándo lo abrís, qué diapositivas mirás y cuánto tiempo, tu dispositivo y país.*). The viewer draws it outside the deck's frame, so the deck's code cannot hide it and no page setting removes it. Don't repeat it in the deck; when you create links for someone, tell them the line is there.
 
 ## Owner dashboard
 

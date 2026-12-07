@@ -17,7 +17,9 @@ Postgres. Those need a raw TCP+TLS socket, and a Worker cannot trust their priva
 
 All four connectors are **read-only**. S3 has no write endpoint; Supabase runs as
 `supabase_read_only_user`. For Redshift and Aurora the database user is the boundary —
-give the connector a read-only login.
+give the connector a read-only login. From pages, `sql.query` on a workspace connector shared
+with the team also runs one read-only statement per call (a single `SELECT` or `WITH … SELECT`);
+anything else answers `403 READ_ONLY_REQUIRED`.
 
 ## Create (API)
 
@@ -59,7 +61,7 @@ data.rows; // [{ region: 'EU', revenue: 1200.5 }, …]
 
 `sql.query` body: `sql` (required), `maxRows` (≤ 10 000), `timeoutMs` (Redshift, ≤ 120 000).
 Numerics come back as numbers. Row-level access policies apply as for Snowflake: a scoped
-viewer's SQL must contain `:viewer_scope` (see [../core/access-policy.md](../core/access-policy.md)).
+viewer can only run queries declared in `access_policy.queries` (see [../core/access-policy.md](../core/access-policy.md#data-platform-snowflake--bigquery)).
 
 ```javascript
 const s3 = sdk.platform.provider('s3');

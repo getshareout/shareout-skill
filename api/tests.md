@@ -68,6 +68,13 @@ PUT  /v1/artifacts/:id/tests           → set { enabled, mode, spec }
 POST /v1/artifacts/:id/tests/run       → run now against the live version
 ```
 
+A contract check on a table the page shares restricted to chosen people
+([workspace tables](../team/workspace-tables.md#who-can-use-a-table)) is the owner's to read: in
+`GET`, someone who can't read that table sees it as `status: "restricted"` with a neutral message
+(no row count, columns or pass/fail), and the run's `passed_count` / `failed_count` / `errored_count`
+and `status` come from its other results (`status: "restricted"` and `restricted_count` when those all
+passed).
+
 Enable monitor mode with a contract:
 
 ```bash

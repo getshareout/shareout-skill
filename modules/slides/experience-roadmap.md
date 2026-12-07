@@ -2,7 +2,7 @@
 
 Making the *act of presenting and collaborating* best-in-class. This is the feature roadmap for the live experience — speaker mode, timing, notes, audience engagement, and real collaborative editing — covering both **improving what we already have** and **adding what's missing**.
 
-> Companion to [b2b-expansion.md](./b2b-expansion.md) (monetization/analytics). This doc is about the craft of the product itself.
+> Companion to the B2B plan (monetization/analytics), kept with the repo's product docs in [docs/slides-b2b-expansion.md](https://github.com/getshareout/shareout/blob/main/docs/slides-b2b-expansion.md). This doc is about the craft of the product itself.
 >
 > Grounded in the **current** build: D1 + `broadcastEvent` (`shareout-app/src/data/slides/presenter.ts`), basic `window.open` presenter popup (`shareout-app/src/editor/presentation/index.ts:336`). The Y.js CRDT in [overview.md](./overview.md) is **designed but not built** — collaboration today is broadcast-based.
 
@@ -114,7 +114,7 @@ Today the authoring API is **low-level**. `slides.create()` takes metadata only 
 
 **Add — import / export:**
 - **Import**: from markdown, from an outline, from PPTX/Google Slides, from PDF
-- **Export**: deck → PDF, deck → standalone HTML, single slide → PNG (also unblocks thumbnails for the navigator in §1 and analytics in [b2b-expansion.md](./b2b-expansion.md))
+- **Export**: deck → PDF, deck → standalone HTML, single slide → PNG (also unblocks thumbnails for the navigator in §1 and the deck analytics in [analytics.md](./analytics.md))
 
 **Add — AI authoring:**
 - **`generate(prompt)`** — deck from a prompt (outline → slides → styled with a theme)

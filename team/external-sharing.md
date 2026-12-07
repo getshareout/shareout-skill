@@ -1,6 +1,6 @@
 # External Sharing (Clients & Partners)
 
-Share folders and artifacts **outside the workspace** — with a client, supplier, partner, or investor — without making them workspace members. The outside org sees only what you grant, on a branded portal, and you see when they open it.
+Share folders and artifacts **outside the workspace** — with a client, supplier, partner, or investor — without making them workspace members. The outside org sees only what you grant, on a branded portal, and you see when they open it; they are told so on the page ([below](#activity--read-receipts)).
 
 Load [SKILL.md](SKILL.md) first. External sharing is a **Teams / Enterprise** feature.
 
@@ -10,12 +10,12 @@ Load [SKILL.md](SKILL.md) first. External sharing is a **Teams / Enterprise** fe
 | --- | --- |
 | **Client** (a.k.a. external org) | A typed outside org you share with — `client`, `supplier`, `partner`, `investor`, or any free string. The UI labels these by type ("Clients", "Partners"); never call it a "Sharee" to users. |
 | **External member** | A person on a Client. Has a real ShareOut login but is an **external** membership edge — excluded from seats and from every internal member listing. **Free, unlimited.** |
-| **Grant** | A capability (`view`, `comment`, `create`, `edit`) on a **folder**, **artifact**, or **file**, given to a whole Client or one external user. A folder grant inherits to everything inside it (pages **and** files). |
+| **Grant** | A capability (`view`, `comment`, `create`, `edit`) on a **folder**, **artifact**, or **file**, given to a whole Client or one external user. A folder grant inherits to everything inside it (pages **and** files) — except a page marked private, which a folder grant opens only when the grant's `granted_by` is that page's owner, or (a Client's grant) when the page's owner is one of that Client's people (invited or active) and outside the team — so what a Client's people create there stays visible to the rest of that Client (private files never: they need a file grant). |
 | **Portal** | `/shared` — the external member's "shared with me" page; only granted pages and downloadable files, branded by the Client. First-time visitors see a short orientation card. **Comment** grants on files open a per-file comment thread on the portal — the workspace team sees replies in Needs You. |
 
-**The paid boundary is the feature, not a head count.** External members never inflate the bill; Teams/Enterprise unlocks the formal system (Client orgs, folder grants, branding, scoped tokens, receipts). Creating a Client / member / grant / token requires the entitlement → otherwise `403 EXTERNAL_SHARING_NOT_ENTITLED`. Read access for already-granted externals keeps working even if the plan lapses (no dark-screening a live client deliverable).
+**The paid boundary is the feature, not a head count.** External members never inflate the bill; Teams/Enterprise unlocks the formal system (Client orgs, folder grants, branding, scoped tokens, receipts). Creating a Client / member / grant / token, or sharing with a person, requires the entitlement → otherwise `403 EXTERNAL_SHARING_NOT_ENTITLED`. On a self-hosted instance the entitlement is the **External sharing** feature (`collab.external_sharing`, on by default; an instance admin turns it off per workspace or for everyone under Features). Read access for already-granted externals keeps working even if the plan lapses or the feature is turned off (no dark-screening a live client deliverable), and listing and revoking stay open so access can always be removed.
 
-This sits **above** the free base sharing (N external emails on one artifact via collaborators + email-OTP), which stays uncapped. Grow into Clients when you want grouping, a portal, scoped API, and receipts.
+This sits **above** the free base sharing (N external emails on one artifact via collaborators + email-OTP), which stays uncapped. Grow into Clients when you want grouping, a portal, scoped API, and receipts. For one page that people should open and fill in (a field team, people without an account), start with [SKILL.md → Let people open a page and enter data](SKILL.md#let-people-open-a-page-and-enter-data).
 
 ## Manage from the app
 
@@ -30,7 +30,7 @@ Home → **Admin** lens → **Sharing** tab (owners/admins only). The tab was re
 
 From there: see recent activity and mint API tokens — no API needed.
 
-**Share with a person (quick path):** from Assets, **Share with a person** on a file tile sends one outside email view/comment access without creating a Client org. Same capability via `POST …/share-person` (admin + Teams entitlement; for a folder, its manager may share it).
+**Share with a person (quick path):** from Assets, **Share with a person** on a file tile sends one outside email view/comment access without creating a Client org. Same capability via `POST …/share-person` (admin, or for a folder its manager — plus the entitlement and the workspace's allowed email domains in both cases).
 
 **Folder access panel:** in Home, the who-can-see pill on an open Team Space folder opens **Who has access**: its grants (with "expires in N days"), **Share with a person** (with an expiry), **Who opened what**, and **Copy client portal link**. A folder's managers — admins, or the member who created it while members manage their folders — use it; see [folders.md](folders.md#who-can-see-a-folder).
 
@@ -50,16 +50,32 @@ Content-Type: application/json
 }
 ```
 
-`resource_type` may be `"file"` or `"folder"`. `capability` is `view` or `comment`. Invites the external user if needed; the resource appears on their `/shared` portal. Returns `201 { grant, email }`, or `409 ALREADY_MEMBER` if the email is already an internal workspace member.
+`resource_type` may be `"file"` or `"folder"`. `capability` is `view` or `comment`. Invites the external user if needed; the resource appears on their `/shared` portal. Returns `201 { grant, email }`. Someone already in the workspace (a member or an External member) gets a member grant instead — `201 { grant, email, member: true }`, no entitlement, and a page (`artifact`) works too. `group_id` (a group's id or name) instead of `email` shares with a whole workspace group: [groups.md](groups.md).
 
-- **Who:** workspace admins with the external-sharing entitlement. For a folder, its manager (an admin, or its creator while members manage their folders) may share it, list and revoke its grants.
+- **Who:** workspace admins; for a folder, also its manager (its creator while members manage their folders). Only the role is relaxed for a manager: every share still needs the external-sharing entitlement (`403 EXTERNAL_SHARING_NOT_ENTITLED`) and must pass the workspace's allowed email domains / emails (`403 DOMAIN_NOT_ALLOWED`). Listing and revoking a folder's grants need only the role, so a manager can always remove access.
 - **Expiry (optional):** `expires_in_days` (1–3650; the UI offers 7/30/90) or `expires_at` (ISO date-time, or `YYYY-MM-DD` = end of that day UTC). `expires_in_days` wins. Omit both for no expiry. A re-share replaces the previous expiry (extend, shorten, or revive a lapsed one). A lapsed grant is denied at read time.
 - **Folder invite → portal:** for a folder, the invite email's join link carries `?folder=<id>` through sign-in and lands on `/shared?folder=<id>`; a person who already has an account gets an email linking straight there.
 - **Revoke:** `DELETE /v1/workspaces/{wid}/grants/{gid}` (grant ids from `GET …/grants?resource_type=folder&resource_id=…`).
 
+### Guest access — no account (folders)
+
+Add `"guest": true` (folders only) to share with someone who should **not** get an account:
+
+```http
+POST /v1/workspaces/{wid}/share-person
+{ "email": "client@acme.com", "resource_type": "folder", "resource_id": "fld_…", "capability": "comment", "guest": true, "expires_in_days": 30 }
+```
+
+- Mints a grant with `subject_type: "guest"`, `subject_id: <email>`. No user row, no workspace membership. Returns `201 { grant, email, guest: true, email_sent }`.
+- The guest gets an email link (`/shared/guest/accept?t=…`, 14 days or until the grant ends) that signs them in on that browser. On another device they open `/shared?folder=<id>`, enter their email and the 6-digit code.
+- The session is an HMAC token bound to workspace + grant + folder + email hash, in an HttpOnly, Secure, SameSite=Lax cookie (up to 7 days). Every request re-reads the grant, so `DELETE …/grants/{gid}`, the expiry or deleting the folder ends it at once.
+- Reach: that folder's subtree only (pages — a private one only when its owner made the guest's grant —, non-private files, their comments), up to `view` or `comment`. No `/home`, search, members, the workspace assistant, MCP, or the data API's agent/crew/workspace/secrets/email tiers. Password-protected pages stay behind their password.
+- Same role, entitlement and allowed-domain rules as any share; `409 ALREADY_MEMBER` for someone already in the workspace (they get a normal share instead); `400` for files.
+- Guests show in the folder's access panel (marked guest) and in `GET …/folders/{fid}/activity` (`guest: 1`).
+
 ## API
 
-All management endpoints require workspace `admin` + the entitlement.
+Endpoints that create access (Clients, members, grants, tokens, share-person) require workspace `admin` + the entitlement. Listing, revoking a grant, removing a member, deleting a Client and revoking a token need only `admin`, so a workspace without the entitlement can still wind access down.
 
 ### Clients
 
@@ -102,7 +118,7 @@ Grant body:
 
 - Capability lattice: `manage > edit > create / comment > view`. A `comment` grant satisfies `view` but not `edit` (reviewer ≠ editor).
 - `create` is **folder-only** — it lets the external author NEW artifacts fenced inside that folder. A created artifact is forced **private** and pinned to the folder; externals can't publish workspace-wide or to the root.
-- A folder grant covers every artifact in that folder's subtree.
+- A folder grant covers every artifact in that folder's subtree, except a page marked private: that one only when its owner made the grant (`granted_by`). A page marked private is only shared through a folder when its owner shared that folder: anyone else's share of the folder — an admin's included — leaves it closed; share the page itself instead.
 
 ### Scoped API tokens
 
@@ -114,7 +130,7 @@ For an external member to use the API (read their granted data programmatically)
 | `POST` | `/v1/workspaces/{wid}/sharees/{sid}/members/{uid}/tokens` | `{ "scopes": ["data:read"] }` → `{ token: "sot_…", shown_once: true }`. |
 | `DELETE` | `/v1/workspaces/{wid}/sharees/{sid}/members/{uid}/tokens/{tid}` | Revoke. |
 
-External token scopes are limited to `artifacts:read`, `data:read`, `data:write` — **never** `artifacts:publish`. Even with `data:write`, a write needs an `edit` grant; a `view`-only external is read-only. The plaintext token is shown once.
+An external token works only on the data API (`/v1/data/{artifactId}/…`); the artifact, publish and support routes refuse it. Its scopes are limited to `data:read`, `data:write`. Even with `data:write`, a write needs an `edit` grant; a `view`-only external is read-only. The plaintext token is shown once.
 
 ### Activity / read receipts
 
@@ -124,7 +140,13 @@ External token scopes are limited to `artifacts:read`, `data:read`, `data:write`
 | `GET` | `/v1/workspaces/{wid}/sharee-activity` | Recent views across all Clients. |
 | `GET` | `/v1/workspaces/{wid}/folders/{fid}/activity` | Who opened what in one folder: external views on the folder and everything in its subtree, newest first (max 100) — `{ activity: [{ user_email, resource_type, resource_id, resource_name, action, created_at }] }`. The folder's managers. |
 
-A receipt is logged when an external member opens a granted artifact (deduped per hour) — the renewal/upsell signal: "Acme opened the Q3 deck 9× this week."
+A receipt is logged when an external member opens a granted artifact (deduped per hour): "Acme opened the Q3 deck 9× this week." A guest's views (the space page and each page in it) are logged the same way.
+
+**They are told.** Every page an external member or a guest opens shows them one line at the bottom: *Whoever manages this page can see when you open it.* A guest's space page (`/shared?folder=…`) says, under *Viewing as*: *Whoever shared this space can see what you open here and when.* (es: *Quien administra esta página puede ver cuándo la abrís.* / *Quien te compartió este espacio puede ver qué abrís acá y cuándo.*). Both are drawn by ShareOut, outside the page's own content, and its owner cannot remove them.
+
+**Notifications.** The person who shared a folder hears (Home feed, email, Telegram) the first time each outside person opens something in it — **once per person per folder per day**, never once per view. An external member who already has an account gets an email when a **new** folder is shared with them, linking to `/shared?folder=<id>` (people who never signed in get the invite email, which carries the same link). Both follow the recipient's **product** email preference and unsubscribe.
+
+**Guest comments.** Clients without an account can comment on pages they reach through a public or password link once a folder's manager turns on guest comments for the folder (`PUT /v1/workspaces/{wid}/folders/{fid}/guest-comments` `{ "enabled": true }`, or MCP `set_guest_comments`). They confirm their email with a code first. See [../sdk/comments.md](../sdk/comments.md#guest-comments-no-account).
 
 ## The external member's experience
 
@@ -149,6 +171,14 @@ Each Client can hold **workspace-private markdown notes** — account intel, pre
 
 Manage in **Admin → Sharing → [client] → Notes about this client**. Deleting a Client deletes its notes.
 
+## By chat (MCP and the workspace assistant)
+
+Owners and admins can run this page by chat: `list_clients`, `add_client`, `invite_client_person`,
+`share_folder_with_client` (`view`/`comment`/`create`/`edit` on a folder), `remove_client_person`,
+`client_activity`, `set_client_notes`, and `revoke_share` to stop a share. Inviting, sharing and
+taking someone out confirm first (MCP: `confirm_token`; assistant: a card). See
+[admin-portal.md → Access and clients](admin-portal.md#access-and-clients).
+
 ## Billing
 
 External members are **$0 and uncapped**. `getBillableSeats` counts only internal members; the billing page shows a separate "External members — included" line. A high anti-abuse ceiling exists (spam guard, not a paywall).
@@ -157,6 +187,7 @@ External members are **$0 and uncapped**. `getBillableSeats` counts only interna
 
 | Code | Meaning |
 | --- | --- |
-| `403 EXTERNAL_SHARING_NOT_ENTITLED` | Workspace not on Teams/Enterprise — can't create Clients/members/grants/tokens. Read access for existing grants is unaffected. |
+| `403 EXTERNAL_SHARING_NOT_ENTITLED` | Workspace not entitled to external sharing (not on Teams/Enterprise, or the External sharing feature is off) — can't create Clients/members/grants/tokens or share with a person, whoever asks (admin or folder manager). Read, list and revoke are unaffected. |
+| `403 DOMAIN_NOT_ALLOWED` | `share-person` to an email outside the workspace's allowed email domains / emails. |
 | `403 FORBIDDEN` | Caller is not a workspace admin. |
 | `400 VALIDATION_ERROR` | Bad capability/resource (e.g. `create` on an artifact — it's folder-only), or unknown subject/resource for this workspace. |

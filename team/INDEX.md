@@ -12,10 +12,19 @@ language.
 | --- | --- | --- |
 | Workspace roles / who can admin | [SKILL.md](SKILL.md#workspace-roles) | [api.md](api.md#members-and-roles) |
 | Internal workspace artifact | [SKILL.md](SKILL.md#workspace-visibility) | [../modules/_shared/permissions.md](../modules/_shared/permissions.md) |
+| Let coworkers, a field team or people without an account open a page and enter data | [SKILL.md](SKILL.md#let-people-open-a-page-and-enter-data) | [external-sharing.md](external-sharing.md) |
 | Members, roles, invites | [api.md](api.md#members-and-roles) | [SKILL.md](SKILL.md#workspace-roles) |
+| Groups of people (share with a team at once) | [groups.md](groups.md) | [api.md](api.md#groups) |
+| Who can use a data source (team or chosen people, levels) | [data-source-access.md](data-source-access.md) | [api.md](api.md#workspace-connections) |
+| Keep a table up to date by itself (price list from the ERP, stock every 15 min, a sheet, a push) · Contacts with consent | [synced-tables.md](synced-tables.md) | [catalog.md](catalog.md) |
+| Message Contacts or members (email, WhatsApp, Telegram) now, later, on a schedule or from a trigger, each firing confirmed with a tap · replies as events | [sends.md](sends.md) | [synced-tables.md](synced-tables.md) |
+| Turn a message (text, photo, PDF, voice note) into rows of a price list or catalog, with what needs a person | [synced-tables.md](synced-tables.md#matching-a-message-to-a-table) | [workspace-tables.md](workspace-tables.md) |
 | Allow domains/emails into a workspace | [api.md](api.md#workspace-membership-policy) | [SKILL.md](SKILL.md#workspace-membership-policy) |
 | Custom workspace subdomain | [subdomain.md](subdomain.md) | [../deploy/cloudflare.md](../deploy/cloudflare.md) |
-| Okta / OIDC single sign-on | [sso.md](sso.md) | [admin-portal.md](admin-portal.md) |
+| Okta / Entra ID / OIDC single sign-on | [sso.md](sso.md) | [admin-portal.md](admin-portal.md) |
+| Claude auto-connect (connector with no sign-in for a Claude org) | [claude-auto-connect.md](claude-auto-connect.md) | [sso.md](sso.md) |
+| Workspace custom domain (customer hostname) | [custom-domain.md](custom-domain.md) | [../deploy/cloudflare.md](../deploy/cloudflare.md#workspace-custom-domains-cloudflare-for-saas) |
+| GitHub: team repo, who can read it, connect my GitHub | [github.md](github.md) | — |
 | Workspace house style for agents | [workspace-context.md](workspace-context.md) | [SKILL.md](SKILL.md#workspace-context-files) |
 | Workspace schedules / automations | [api.md](api.md#workspace-schedules-and-automations) | [../api/jobs.md](../api/jobs.md) |
 | Team-wide metric alert management | [../api/metric-alerts.md](../api/metric-alerts.md) | [api.md](api.md#metric-alerts-in-workspaces) |
@@ -27,7 +36,8 @@ language.
 | Home lenses | [../core/workspace-home.md](../core/workspace-home.md#workspace-lenses) | [SKILL.md](SKILL.md#workspace-admin-surfaces) |
 | Workspace Knowledge | [knowledge.md](knowledge.md) | [workspace-context.md](workspace-context.md) |
 | Asset library / deliverables | [assets.md](assets.md) | [../sdk/files.md](../sdk/files.md) |
-| Workspace file inbox | [assets.md](assets.md#add-files-without-opening-assets) | [workspace-assistant.md](workspace-assistant.md#file-attachments) |
+| Import folders from Google Drive / OneDrive / SharePoint | [file-imports.md](file-imports.md) | [assets.md](assets.md) |
+| Workspace file inbox | [assets.md](assets.md#add-files-without-opening-files) | [workspace-assistant.md](workspace-assistant.md#file-attachments) |
 | Build a page from an uploaded file | [workspace-assistant.md](workspace-assistant.md#file-attachments) | [assets.md](assets.md) |
 | Home activity feed | [activity-feed.md](activity-feed.md) | [../core/workspace-home.md](../core/workspace-home.md) |
 | Notifications panel | [../core/workspace-home.md](../core/workspace-home.md#notifications) | [api.md](api.md#home-activity) |
@@ -42,6 +52,7 @@ language.
 | Agent token (CI / service account) | [agent-tokens.md](agent-tokens.md) | [api.md](api.md#members-and-roles) |
 | Team Space folders | [folders.md](folders.md) | [subdomain.md](subdomain.md) |
 | External sharing (clients) | [external-sharing.md](external-sharing.md) | [admin-portal.md](admin-portal.md) |
+| One-time view (link + personal code, one look) | [one-time-view.md](one-time-view.md) | [external-sharing.md](external-sharing.md) |
 | Session policy / audit log | [api.md](api.md#session-policy) | [api.md](api.md#audit-log) |
 | Feature disabled for a workspace | [../api/features.md](../api/features.md) | [../api/errors.md](../api/errors.md) |
 
@@ -53,6 +64,8 @@ ShareOutSkill/team/
 ├── INDEX.md                  # This router
 ├── api.md                    # Workspace REST endpoints
 ├── subdomain.md              # Workspace subdomain behavior
+├── custom-domain.md          # Customer-owned hostnames per workspace
+├── github.md                 # GitHub team repo + readers rule
 ├── workspace-context.md
 ├── workspace-connections.md
 ├── workspace-assistant.md
@@ -65,8 +78,12 @@ ShareOutSkill/team/
 ├── knowledge.md
 ├── agent-tokens.md
 ├── workspace-tables.md
+├── file-imports.md
 ├── folders.md
-└── external-sharing.md
+├── groups.md                 # Groups of people: Admin → Groups, sharing with a group
+├── data-source-access.md     # Who can use a data source: team or chosen people, use / edit / manage
+├── external-sharing.md
+└── one-time-view.md
 ```
 
 ## Term Boundaries

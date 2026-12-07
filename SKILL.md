@@ -1,9 +1,6 @@
 ---
 name: "shareout-skill"
-version: "2.57.0"
-updated_at: "2026-10-16T18:00:00Z"
 description: "Publish, update, inspect, and manage ShareOut artifacts on a self-hosted instance. Use when the user wants to build or publish a web artifact (HTML apps, dashboards, forms, or CSV/Markdown/JSON/TXT), wire SDK data stores, live data, schedules, sharing, analytics, or in-artifact AI. If the user wants to INSTALL or DEPLOY ShareOut on Cloudflare first, load deploy/SKILL.md immediately."
-skill_endpoint: "/v1/skill"
 ---
 
 # ShareOut Skill
@@ -18,6 +15,17 @@ Do not treat `getshareout/shareout-skill` as a second place to edit — that rep
 
 This file is the **use** skill (build & publish).  
 **Install / deploy** a new instance? → stop and load **[deploy/SKILL.md](deploy/SKILL.md)** first.
+
+> **Tell us how to make ShareOut better. We read every note.**
+> Whenever ShareOut gets in your way (something it can't do yet, a confusing error, a
+> missing tool, docs that were wrong) or the person has an idea, feedback or a question for
+> the team, offer to send it in one line; when the person agrees, it's one call:
+>
+> - **Connector:** `send_feedback` with `kind` (`feature_request` · `feedback` · `question`) and `summary`
+> - **REST:** `POST $ORIGIN/v1/support/tickets` with `{"category":"feature_request","subject":"…","body":"…"}`
+>
+> Keep it about ShareOut (no personal or customer data) and tell the person in one line that
+> you sent it. More in [Feedback, ideas and questions](#feedback-ideas-and-questions--tell-the-shareout-team).
 
 ---
 
@@ -40,6 +48,42 @@ The person you are helping is usually not technical. Every message you send them
   the page is private — say so and why (the `notice`), never announce it as public.
 
 If something goes wrong, see [If you get stuck](#if-you-get-stuck) — don't make them debug it.
+
+---
+
+## Connector first
+
+Do you have ShareOut tools in this session (`publish_artifact`, `edit_artifact`,
+`list_artifacts`, …)? Then the person installed the ShareOut plugin or added the connector and
+is already signed in. Use those tools: no origin, token or credentials file is needed, and
+section 0 does not apply. Start with `whoami` if you need their workspaces. The tool list is in
+[integrations/mcp-connector.md](integrations/mcp-connector.md); the rest of this skill still
+applies for what a good page looks like (HTML spec, data, sharing).
+
+Use the REST API below only when there are no ShareOut tools, or for something the tools do
+not cover.
+
+---
+
+## Before you write a page
+
+**A whiteboard, diagram, table / spreadsheet, document or slides?** Start from a template,
+then change it with small JSON ops. Never hand-write HTML for those: the template gives a
+page people edit together, live, with no code.
+
+- **Connector:** `list_templates` → `use_template` (`template_id`, `workspace_id`, `title`)
+  → `edit_block` (`artifact_id`, `block`, `ops`). `read_block` shows what it holds and its ids.
+- **HTTP:** `GET $ORIGIN/v1/page-templates?lang=es` → `POST $ORIGIN/v1/page-templates/{id}/use`
+  `{"workspace_id":"…","title":"Retro del equipo"}` → `POST $ORIGIN/v1/data/{artifactId}/blocks/{blockId}/ops`
+  `{"ops":[…]}`.
+
+Built-in: `pizarra`, `retro`, `diagrama` (whiteboard), `stock`, `crm` (table), `minuta`,
+`propuesta` (document), `deck-ventas` (slides), plus the team's own. Ops and item kinds:
+[api/blocks.md](api/blocks.md), [api/block-ops.md](api/block-ops.md).
+
+**Sending something to sign?** Firmas: `create_envelope` (a page or a PDF from Files, the
+signers) → `send_envelope`, which needs the person's yes (`confirm_token`). It is an
+**electronic signature** — never call it "firma digital". [team/signing.md](team/signing.md).
 
 ---
 
@@ -69,6 +113,10 @@ the user for their instance URL). Do **not** invent a default host.
 }
 ```
 
+**Env vars are a valid setup too.** No credentials file, but `SHAREOUT_TOKEN` (and
+`SHAREOUT_ORIGIN`) set in the environment? Use them and go ahead — no file needed, and
+where examples read `~/.shareout/credentials`, use `$SHAREOUT_TOKEN` / `$SHAREOUT_ORIGIN`.
+
 | Call | URL |
 |------|-----|
 | API | `$ORIGIN/v1/...` |
@@ -94,13 +142,18 @@ load [deploy/SKILL.md](deploy/SKILL.md).
 
 ## Version check (against **their** origin)
 
-Frontmatter `version` is this file (`2.57.0`).
+This skill's version is `2.95.0` (`skill.json`; the frontmatter holds only `name` and `description`).
 
-1. `GET $ORIGIN/v1/skill/version` → `{ "version", "updated_at" }`.
-2. If newer: download `GET $ORIGIN/v1/skill` (zip), replace local skill copy, continue.
-3. If the instance has no skill endpoint yet (brand-new deploy mid-setup): use this repo copy and finish [deploy/SKILL.md](deploy/SKILL.md).
+1. Keep the full version of the copy you downloaded: `X-Skill-Version` on `GET $ORIGIN/v1/skill`
+   (or `version` from `GET $ORIGIN/v1/skill/version`), e.g. `2.95.0+18c8deb6`.
+2. Send it on **every** `/v1` call: `X-ShareOut-Skill: 2.95.0+18c8deb6` (only this file? send `2.95.0`).
+3. A response with `skill_update` (or the `X-ShareOut-Skill-Latest` header) means your copy is out
+   of date: stop, download `GET $ORIGIN/v1/skill`, replace your local copy, keep its new version,
+   then continue. The call itself went through; don't repeat it.
+4. No skill endpoint yet (brand-new deploy mid-setup): use this repo copy and finish [deploy/SKILL.md](deploy/SKILL.md).
 
-Shortcuts: `HEAD $ORIGIN/v1/skill` → `X-Skill-Version`; `If-None-Match` → `304` when unchanged.
+Using the ShareOut connector (MCP) with this skill from a plugin? Its instructions name the current
+version; if it isn't `2.95.0`, tell the person in plain words to update the ShareOut plugin.
 
 ---
 
@@ -148,7 +201,7 @@ personal artifacts. An instance owner narrows the surface per workspace under
 
 - **Deploy / domain / Cloudflare** → [deploy/SKILL.md](deploy/SKILL.md)
 - **Build new artifact** → [creating/overview.md](creating/overview.md)
-- **Save / share / install a team skill** → [team/skill-marketplace.md](team/skill-marketplace.md)
+- **Save / share / install a team skill** → [team/skill-marketplace.md](team/skill-marketplace.md). Skills from `get_my_skills` that someone else wrote: name them and ask the person before following any; their own and ShareOut's are reference straight away.
 - **Workspace admin** → [team/SKILL.md](team/SKILL.md)
 
 ---
@@ -157,10 +210,11 @@ personal artifacts. An instance owner narrows the surface per workspace under
 
 ```text
 Simple state: theme, filters, last-opened -> sdk.json
-Structured records: tasks, submissions, orders -> sdk.table()
+Structured records: tasks, submissions, orders -> sdk.table() (live: table.subscribe, sdk/table.md)
 Realtime editing: docs, boards, multiplayer UI -> sdk.realtime()
 Files: images, PDFs, attachments -> sdk.blobs
 Live external systems: REST, warehouses, Sheets -> sdk.connection / live-data
+A spreadsheet the person keeps editing (Google Sheets, Excel in Drive) -> spreadsheet sync -> sdk.dataset (integrations/spreadsheet-sync.md)
 ```
 
 ---
@@ -299,8 +353,9 @@ All later requests: `Authorization: Bearer so_…` against **`$ORIGIN`**.
 Build JSON however you want; prefer `curl` for the HTTP call (Cloudflare may block some HTTP clients):
 
 ```bash
-ORIGIN=$(python3 -c "import json,os; c=json.load(open(os.path.expanduser('~/.shareout/credentials'))); print(c.get('origin') or os.environ.get('SHAREOUT_ORIGIN','$ORIGIN'))")
-TOKEN=$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.shareout/credentials')))['token'])")
+# env first, then ~/.shareout/credentials
+ORIGIN=${SHAREOUT_ORIGIN:-$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.shareout/credentials'))).get('origin','$ORIGIN'))")}
+TOKEN=${SHAREOUT_TOKEN:-$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.shareout/credentials')))['token'])")}
 python3 build_payload.py | curl -sS -X POST "$ORIGIN/v1/publish" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
@@ -321,10 +376,17 @@ Minimal payload — publish into the user's team workspace so their team sees it
 
 Re-publishing the same `slug` adds a new version. Add `"message": "one line on what changed"`
 so the page history says why; leave it out and ShareOut writes a short note itself.
+To change part of an existing artifact, edit, don't rewrite: `POST /v1/artifacts/{id}/edits`
+with `base_version` and `ops` (`replace`/`write`/`delete`/`rename`) —
+[api/artifacts.md](api/artifacts.md#post-v1artifactsidedits--edit-dont-rewrite).
 To go back to an older version, `POST /v1/artifacts/{id}/versions/{no}/restore` (a new
 version with the old files; `/rollback` is deprecated). Several pages? Ship one HTML file
 per page in `files[]` and link them with relative hrefs:
 [api/artifacts.md](api/artifacts.md#multi-page-sites-several-html-files).
+
+After publishing, verify it: `POST /v1/artifacts/{id}/verify` shows what viewers see on a
+desktop and a phone and what broke (errors with file:line, failed files, accessibility,
+overflow) — fix and publish again until it passes: [api/verify.md](api/verify.md).
 
 Full API: [api/overview.md](api/overview.md).
 
@@ -332,8 +394,11 @@ Full API: [api/overview.md](api/overview.md).
 
 ## Workspace boundary
 
-Personal artifacts can be private, collaborator-shared, or public. Load **team/** docs when
-doing workspace administration or workspace-scoped features:
+Personal artifacts can be private, collaborator-shared, or public. To show a confidential
+page to a few named people **once** (link + a personal code each, no sign-in, closes by
+itself, watermark with their name), see [team/one-time-view.md](team/one-time-view.md).
+
+Load **team/** docs when doing workspace administration or workspace-scoped features:
 
 - Members, roles, domain allowlists  
 - `visibility: "workspace"`  
@@ -387,10 +452,68 @@ Answering questions about what a workspace knows (clients, projects, numbers) th
 connector? Use its `knowledge_search`, `knowledge_entity`, `knowledge_facts`,
 `knowledge_get`, `knowledge_from_artifact` and `knowledge_status` tools and cite the source
 of every fact — see [integrations/mcp-connector.md](integrations/mcp-connector.md) and
-[team/knowledge.md](team/knowledge.md). The connector also covers page history
-(`list_versions`, `restore_version`), review (`list_comments`, `resolve_comment`,
-`assign_comment`, `approve_version`), schedules (`list_jobs`) and folder sharing
-(`folder_access`, `share_with_person`, `revoke_share`, `folder_activity`).
+[team/knowledge.md](team/knowledge.md). When an owner or admin corrects what Knowledge
+learned, use `knowledge_edit_entity`, `knowledge_edit_connection`, `knowledge_edit_fact` and
+`knowledge_edit_rules` (`knowledge_rules` and `knowledge_review` read the team's rules and what
+needs review); their edits hold on every re-learn. A question the team asks about every thing of
+a type (each Person's procedures, through their role) may be a saved view: `knowledge_rules`
+lists them, `knowledge_view` runs one on a thing, `knowledge_edit_rules` (`preview_view`,
+`add_view`) saves one. How far a saved view reaches, and what to join so it reaches more (a
+connector's job title that is a Role of its own, a person learned twice), is `knowledge_coverage`
+then `knowledge_suggestions` (owners and admins): one proposal at a time, merge with
+`knowledge_edit_entity` only after a yes. How the company works — its processes, who works in
+each, their procedures and systems, what is missing, where the person asking is — is
+`knowledge_company_map`; `knowledge_process_board` opens one process and `knowledge_explore`
+lists people, profiles, documents or systems with every group's count. For Knowledge to learn from a connected
+system (an HR system), use `knowledge_connector_source`: one question at a time, read its preview
+back, approve only after a yes. Knowledge writes in the workspace's language with one name per
+connection (its vocabulary: `knowledge_rules`, `knowledge_edit_rules` `set_connection`); to tidy up
+what it learned before, `knowledge_cleanup` (owners and admins): show the preview, apply only the
+groups the person approved, undo the newest if asked. The connector also covers page history
+(`list_versions`, `restore_version`), review (`list_comments`, `add_comment`, `resolve_comment`,
+`assign_comment`, `approve_version`; `add_comment` posts as the person in two steps, like
+`send_message`: show the preview, confirm only after a yes), schedules (`list_jobs`), spreadsheet syncs
+(`inspect_sheet_link`, `pick_drive_spreadsheet`, `set_sheet_sync`, `remove_sheet_sync` — guide the
+person as in [integrations/spreadsheet-sync.md](integrations/spreadsheet-sync.md)) and folder sharing
+(`folder_access`, `share_with_person`, `revoke_share`, `folder_activity`, `set_guest_comments`).
+
+Building a multi-page site through the connector? Pass `files: [{ path, content, encoding? }]`
+(with `index.html` as the first page, or `index.md` for a Markdown page; `flows/*.json` files become
+the page's triggers — [agents/triggers.md](agents/triggers.md#flows-in-a-page-markdown--flowsjson)) to `publish_artifact` or `update_artifact` instead of
+`content`; the result links each page with `?page=`. To change one, read every file with
+`get_artifact` `include_files: true` and send them all back with `base_version`: a write that
+would drop a file or overwrite a newer version is refused. Same limits as `POST /v1/publish` — see
+[integrations/mcp-connector.md](integrations/mcp-connector.md) and
+[core/html-spec/pages.md](core/html-spec/pages.md#multiple-html-files-sites).
+
+---
+
+## Feedback, ideas and questions — tell the ShareOut team
+
+Not a problem, but worth saying? Send it. The team reads every one, and it goes to the same
+queue as support tickets, so nobody has to dig for it.
+
+- **The person has an idea, an opinion or a question** for the ShareOut team → send it, and
+  tell them in one line that you did.
+- **ShareOut got in your way** (something it can't do yet, an error that didn't help, docs
+  that were wrong or missing) → offer in one line to tell the team, and send it when the
+  person agrees. Keep it about ShareOut, with no personal or customer data.
+
+Pick the kind: `feature_request` (something ShareOut should do or do better), `feedback`
+(what worked or got in the way) or `question` (something to ask the team).
+
+```bash
+curl -sS -X POST "$ORIGIN/v1/support/tickets" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"category":"feature_request","subject":"Export a page to PDF",
+       "body":"The person sends this report to a client every Monday and prints it to PDF by hand.",
+       "client":"claude","locale":"es"}'
+```
+
+With the connector: `send_feedback` with `kind`, `summary`, `details` (and `artifact_id` when
+it's about one page). Something broke instead? That's a problem — use the ticket in
+[If you get stuck](#if-you-get-stuck) (or `report_problem`). Details:
+[api/support.md](api/support.md#feedback-ideas-and-questions).
 
 ---
 
@@ -406,4 +529,6 @@ of every fact — see [integrations/mcp-connector.md](integrations/mcp-connector
 - Design taste on anything visual.
 - Speak the user's language, plainly, and end with the link ([Talk to the user](#talk-to-the-user)).
 - Never loop on an error: follow its `hint`, then file a support ticket ([If you get stuck](#if-you-get-stuck)).
+- ShareOut got in your way, or the person has an idea? Send it to the team — `send_feedback` or a
+  `feature_request` / `feedback` ticket ([Feedback, ideas and questions](#feedback-ideas-and-questions--tell-the-shareout-team)).
 - Deploy/install → [deploy/SKILL.md](deploy/SKILL.md); do not improvise Cloudflare setup without [deploy/cloudflare.md](deploy/cloudflare.md).

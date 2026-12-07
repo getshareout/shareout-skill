@@ -15,6 +15,8 @@ External service connections via Data Platform and **Teams workspace connectors*
 | Amazon S3 · Supabase · Amazon Redshift · Amazon Aurora | [databases-and-storage.md](databases-and-storage.md) | Bucket files + read-only SQL over HTTPS (IAM key / Supabase token) |
 | Shopify | [shopify.md](shopify.md) | Products, orders, inventory |
 | Tienda Nube | [tiendanube.md](tiendanube.md) | LATAM e-commerce |
+| Humand | [humand.md](humand.md) | Employees, departments, time off, attendance (read-only, pasted API key) |
+| Freshservice | [freshservice.md](freshservice.md) | Tickets, problems, changes, assets, SLAs (read-only, domain + pasted API key) |
 | GitHub | [github.md](github.md) | Backup and export |
 | CORS Proxy | [cors-proxy.md](cors-proxy.md) | External API access |
 
@@ -59,8 +61,11 @@ const { data } = await sdk.platform.execute('provider-name', 'endpoint', { ... }
 
 ## Caching
 
-- **Two-layer cache:** Memory + persisted (artifact_json)
-- **Manual refresh:** `await sdk.platform.refreshCache({ provider: 'name' })`
+- **Two-layer cache:** memory + the page's own MiniDB (`platform_cache`, beside the page's data and
+  never in its JSON store); a cached result is served only after the source's access check.
+- **Refresh:** `POST /v1/data/{id}/platform/cache/refresh` `{ provider, endpoint? }` drops the page's
+  cached results for that provider — its owner and editors, or someone who may use one of the
+  workspace's sources of that provider; anyone else `403`.
 
 ## Rate Limits
 

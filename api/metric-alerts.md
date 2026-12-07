@@ -38,15 +38,73 @@ the artifact-scoped data tokens.
 
 | Role | Who | Can do |
 |------|-----|--------|
-| **manager** | Artifact owner/editor, or owner/admin of the artifact's workspace | Define metrics; create alerts to any destination (team Slack channels, webhooks, multiple email recipients); list and manage every alert on the artifact. |
+| **manager** | The page's editors (owner, editor collaborators, workspace members it is shared with to edit — never a client's or a guest's share; an editor invited by email from outside the workspace sees and manages only their own alerts), or owner/admin of the artifact's workspace | Define metrics; create alerts to any destination (team Slack channels, webhooks, multiple email recipients); list every alert on the artifact and pause, resume, run or delete it. Changing someone else's alert (condition, schedule, message, cooldown, follow-up) is for workspace admins who can open the page. |
 | **viewer** | Viewer-collaborator, or a workspace member | Read metric definitions; create **personal** alerts only — a Slack DM to their own member id or an email to their own account address. Cannot define metrics or use channel/webhook destinations. |
 
 `GET /v1/metric-alerts?artifact_id=…` is manager-aware: a manager sees **every**
 alert on the artifact (including viewer self-subscriptions); a viewer sees only
-their own. A rule's creator **or** a manager may pause/delete/run it.
+their own. A rule's creator **or** a manager may pause/delete/run it — the one rule for every
+automation (scheduled jobs too); changing it (`PATCH` beyond `enabled`) is for its creator and admins
+who can open its page (`403` otherwise). A workspace owner/admin manages any alert of the workspace
+(Admin → Alerts); on a private page they can't open they pause, run or delete it only. An AI-task follow-up (`on_trigger.crew`) is only for the
+page's owner and workspace admins who can open the page: the task reads with the owner's data access
+(`403` for anyone else, and an existing follow-up stops running once its creator is neither).
 
 If a creator loses access to the artifact, the rule fails closed: it is disabled
 on its next evaluation and stops delivering.
+
+**Row-level access policies.** A metric is evaluated over every row, so on an artifact
+with an `access_policy` only callers the policy does not scope (the owner and
+owner/editor collaborators) can create, change or run alerts and see their values.
+Anyone else gets `403` on create, change and run (pausing their own alert still
+works), and reads `last_value`, `last_triggered_value`, `history` and run-log values as
+`null`/empty. A rule whose creator the policy scopes is disabled on its next
+evaluation, and the viewer toolbar does not offer **Follow** to scoped viewers.
+
+**Who sees the values.** An alert's or a watch's numbers are computed with its creator's access,
+so its value, `history`, run results, run log and its Home lines show only to someone who can open
+the page, whom its row policy doesn't limit and — when the metric reads a table the page shares
+restricted to chosen people ([workspace tables](../team/workspace-tables.md#who-can-use-a-table)) —
+who may read that table. Anyone else (a page editor without the table, a workspace admin on a
+private page they can't open, a viewer invited from outside) sees the alert's name and settings
+with `restricted: true` and `last_status: "restricted"`: no value, history, `last_triggered_*` or
+whether it triggered (that compares the value with its threshold); its run log keeps the times
+only, and running it answers `{ "outcome": { "ran": true, "restricted": true } }` at once — the run
+happens after that answer. The same in Admin → Alerts and the run inspector, and the Home feed and
+the search palette leave such alerts' lines and badges out. A watch over such a table shows
+`last_value: null`, `restricted: true`. Every value an alert stores — `last_value`, `last_triggered_*`,
+each history point, each run's value and message, its Home lines — is judged by the tables it was
+read from, not by what its metric reads today: a metric pointed at another table, or removed and
+defined again, never shows what it read before to someone that table isn't for (each field and
+history point on its own). `GET /v1/metric-alerts/definitions?artifact_id=…` lists a metric over
+such a table that the caller may not read as its `metric_id`, `label` and `restricted: true` —
+without `source` — and a page's sources (`GET /v1/artifacts/{id}/sources`) give it
+`restricted: true`, with no store, freshness or details.
+Creating an alert or a watch over a metric that reads such a table, changing an alert (anything
+but pausing and resuming), and defining, changing or removing a metric definition (API or a
+publish's `shareout/metrics` block, which then leaves it as it is) need every such table the metric
+reads — the one it reads now and the one it would read after the change: anyone else gets the
+answer a missing table gets (`Table "…" not found`), and while one of the page's tables is hidden
+from them, so does a table the page doesn't have. Pointing a metric that other people's alerts
+follow at such a table is for the page's owner and workspace admins (`403`; a publish leaves it as
+it is).
+
+**Who such an alert reaches.** When its metric reads a table restricted to chosen people, a firing
+reaches only recipient people who may see its values: an email address of someone who can open the
+page and read the table, a Slack DM to their linked Slack account (through a Slack `connection`: a
+destination without one posts through its incoming webhook to that webhook's channel, so it counts
+as a webhook, and `targetType: "dm"` without `connection` is refused with `400`), their private
+Telegram chat (the creator's own when `chatId` is left out). Every other email address, a Slack channel, a Telegram
+group, Discord, a webhook and an HTTP GET receive nothing — not even an empty request — so a firing
+tells them nothing. Email goes to the readers among its recipients only, and an `on_trigger.crew`
+summary goes only where the alert went. A run with no one left to send to is recorded as matched,
+not delivered. Every read of the alert — `GET /v1/metric-alerts`, `…?artifact_id=`, `GET …/{id}`,
+Admin → Alerts, the assistant's `list_alerts` — adds, for whoever can change it, `withheld` when
+that is a workspace owner or admin its values are for or its creator who owns the page: the
+destinations that won't receive it (an email address, or the kind of destination such as
+`Slack channel C0123`, `Slack webhook`, `Webhook`; never a URL). Any other creator gets
+`restricted_data: true` while the metric reads such a table, whoever it sends to: values from
+restricted data go only to people who can read it (say only that; never guess who).
 
 ## Metric Definitions
 
@@ -159,7 +217,14 @@ threshold); `message` adds context on top of it.
 | `change_pct_lt` | Percent change vs. the last evaluation is less than `value` (e.g. `value: -10` = down >10%) |
 
 > Percent-change operators need a prior reading. The first evaluation only records
-> a baseline and never fires; subsequent runs compare against the stored value.
+> a baseline and never fires; subsequent runs compare against the stored value — only when it was
+> read from the same page tables (`[]` for a JSON value). After the metric is pointed elsewhere, the
+> next run records a new baseline.
+>
+> A run is recorded as it is evaluated: its event (`GET …/{id}/events`) and the rule's
+> `last_evaluated_at` (and, for a scheduled check, `next_run_at`) are written then, fired or not; a
+> run that fires is written as `matched` and gets `delivered` / `error` and `last_status` /
+> `last_triggered_*` once it is sent.
 
 When matched, the rule respects `cooldown_seconds` before delivering again, so a
 metric that stays below target won't alert every hour.
@@ -182,7 +247,7 @@ the same destination (Slack, Discord, Telegram, or email).
 | Field | Type | Description |
 |-------|------|-------------|
 | `crew` | boolean | When `true`, run the artifact crew after delivery. |
-| `instruction` | string | Optional prompt for the crew (defaults to a generic investigate prompt). |
+| `instruction` | string | Optional prompt for the crew (defaults to a generic prompt that names the alert and its condition — not the value: the task reads the metric itself). |
 
 - Viewers cannot enable crew follow-up on personal alerts (prevents spending the owner's crew credits).
 - Crew failure never affects the alert outcome — the threshold alert already delivered; the investigation is a bonus message prefixed `Crew investigation:`.
@@ -240,7 +305,7 @@ Supports `enabled`, `schedule`, `condition`, `message`, `cooldown_seconds`, and 
 | Status | When |
 |--------|------|
 | 400 | Invalid cron, unknown `op`/`source.type`, undefined `metric_id`, bad destination config, quota reached |
-| 403 | Viewer using a non-self destination; non-manager defining a metric |
+| 403 | Viewer using a non-self destination; non-manager defining a metric; caller scoped by the artifact's row-level access policy |
 | 404 | Artifact, metric, or alert not found |
 
 ## Examples

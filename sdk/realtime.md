@@ -8,7 +8,15 @@ Y.js-powered collaboration with presence. Access via `sdk.realtime(docId)`.
 connect(): Promise<void>
 disconnect(): void
 destroy(): void
+canEdit: boolean | null   // false = this browser got a read-only connection
 ```
+
+`connect()` first asks for a 5-minute socket token (`POST /v1/data/{artifact}/sockets?doc=<docId>`,
+with the page's normal credentials) and opens the WebSocket with it (`?st=`), so it works on
+private and workspace pages from inside the page frame. A fresh token on every reconnect.
+Who gets what: editors read and write; on a block doc (`block-<id>`) anyone who can open the page
+gets a read-only connection (the server drops their updates); other docs need collaboration
+rights (owner, members, or `allow_anon_collab` on public pages).
 
 ## Shared Types
 

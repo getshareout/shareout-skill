@@ -607,7 +607,7 @@ await deck.startTracking(sessionId);
 
 Low-level escape hatch — `deck.tracker.start(total, index, slideId, sessionId?)` / `deck.tracker.enter(index, slideId)` / `deck.tracker.stop()`.
 
-Privacy: IP is hashed (never stored raw), `DNT: 1` suppresses IP/user-agent/country, and only an email the viewer gives via a tracked link is retained.
+Privacy: IP is hashed (never stored raw), `DNT: 1` suppresses IP/user-agent/country, and only an email the viewer gives via a tracked link is retained. A page opened through a live tracked link always tells the recipient, in a line at the bottom drawn outside the deck's frame, what the sender sees — see [analytics.md](./analytics.md#the-recipient-is-told).
 
 ## presentation.analytics() — owner readout
 

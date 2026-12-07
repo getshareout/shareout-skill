@@ -1,6 +1,8 @@
 # Assets & Deliverables
 
-A per-scope **asset library**: store any file once, reuse it across artifacts by a stable URL, organize in folders, and deliver bundles to clients via a public download link. Surfaced in Home → **Assets**. One hidden bucket per workspace (shared) and one personal bucket (`workspace_id` NULL).
+A per-scope **asset library**: store any file once, reuse it across artifacts by a stable URL, organize in folders, and deliver bundles to clients via a public download link. One hidden bucket per workspace (shared) and one personal bucket (`workspace_id` NULL).
+
+> **Home's Files lens (lens `assets`, Spanish *Archivos*) is this library's UI.** Upload there (**Upload**, drag/drop, paste) and a file stays a file — any type, no page is made (fonts, audio, zip, vector images included). Files uploaded elsewhere in Home — **New → Upload files**, drop or paste on Home, Drive/OneDrive import — still become artifacts (`POST /v1/home/import`: documents, images and video; audio, fonts and archives are refused there, so point people to **Files** for those). A file's panel offers Download, **Use in a page** (copies the stable link; on a Team-only file it first offers to switch it to *Anyone with the link*, since a shared page can't load a gated file), Copy link, Rename, Share, Move, new version, history, comments, delete and, for page-able types, **Publish as artifact**.
 
 ## Why it matters for artifacts
 
@@ -10,7 +12,7 @@ In artifact HTML, prefer **`sdk.files.getUrl('dlv_…')`** for workspace files �
 
 **Insert from the visual editor:** the editor toolbar has an **Insert asset** button — it opens the library and drops the picked asset (image / video / download link) into the canvas at the selection, using its stable public URL.
 
-## Add files without opening Assets
+## Add files without opening Files
 
 Files can land in the library from three other channels — each records **provenance** (`blob_origins`) so the workspace assistant can find them later:
 
@@ -20,13 +22,13 @@ Files can land in the library from three other channels — each records **prove
 | **Chat attach** | Paperclip in the Home **Ask your workspace…** composer | You (uploads to your scope's asset bucket) |
 | **Share from phone** | Install ShareOut as a PWA, then **Share → ShareOut** from any app | You — opens Home with the file ready to attach in chat |
 
-The workspace inbox address is in **Admin → Settings → File inbox** (copy with one click). Admins get a bell notification and optional Telegram ping when a member emails files in. Spreadsheets (`.xlsx`, `.csv`), decks (`.pptx`), PDFs, and images are typical payloads.
+The workspace inbox address is in **Admin → General → File inbox** (copy with one click). Admins get a bell notification and optional Telegram ping when a member emails files in. Spreadsheets (`.xlsx`, `.csv`), decks (`.pptx`), PDFs, and images are typical payloads.
 
-> **Not the same as a page inbox:** a **page inbox** (`your-page@inbox.example.com`) captures mail *into one artifact* for automations — see [../integrations/inbound-email.md](../integrations/inbound-email.md). The **workspace file inbox** feeds the shared **Assets** library and the AI assistant instead.
+> **Not the same as a page inbox:** a **page inbox** (`your-page@inbox.example.com`) captures mail *into one artifact* for automations — see [../integrations/inbound-email.md](../integrations/inbound-email.md). The **workspace file inbox** feeds the shared **Files** library and the AI assistant instead.
 
 ## Organize in folders
 
-Use the **folder bar** at the top of Assets to group files — client deliverables, brand assets, raw footage, etc. **New folder** creates a folder in the same shared folder tree your pages use; **Move** on a file tile puts it inside a folder.
+Use the **folder bar** at the top of Files to group files — client deliverables, brand assets, raw footage, etc. **New folder** creates a folder in the same shared folder tree your pages use; **Move** on a file tile puts it inside a folder.
 
 Sharing a **folder** with a client (Admin → Sharing) also shares the **files** inside it — folders are one tree for pages and files.
 
@@ -51,9 +53,9 @@ Open a file's **comments** control to leave a thread — same comment system as 
 
 ## Share with one person (Teams)
 
-On a file tile, **Share with a person** sends a single file to one outside email — no client org required. Pick **View** or **Comment**; they get an invite (if new) and the file appears on their **`/shared`** portal with a comment thread when granted **Comment**. The dialog shows **Shared with** (existing grants) and **Revoke** per person. Returns `409` if that email is already an internal workspace member — use a normal collaborator invite instead.
+On a file tile, **Share with a person** sends a single file to one outside email — no client org required. Pick **View** or **Comment**; they get an invite (if new) and the file appears on their **`/shared`** portal with a comment thread when granted **Comment**. The dialog shows **Shared with** (existing grants) and **Revoke** per person. If that email is already in the workspace (a member or an External member), they get the file inside the workspace instead (a member grant: no invite, no portal).
 
-Folder-level **Share with a person** is available in the Assets lens (folder tile) and via the API (`resource_type: "folder"`). The share dialog lists **who already has access** with per-grant **Revoke** — same for files.
+Folder-level **Share with a person** is on the folder's **Who has access** panel in Home → **Artifacts** and via the API (`resource_type: "folder"`). The share dialog lists **who already has access** with per-grant **Revoke** — same for files.
 
 ## REST API
 
@@ -65,7 +67,9 @@ POST   /v1/workspaces/{ws}/assets/upload               { filename, mimeType, siz
 PUT    {uploadUrl}                                     (raw bytes) → { data:{ id: blobId } }
 POST   /v1/workspaces/{ws}/assets/deliverables         { blobId, name } → { id }        # new deliverable (v1)
 POST   .../assets/deliverables/{id}/version            { blobId } → { versionNo }        # add a version
+# blobId: your own upload above, not yet part of a file (else 400 UPLOAD_REQUIRED)
 GET    .../assets/deliverables/{id}/versions           → { versions[] }
+PATCH  .../assets/deliverables/{id}                    { name?, visibility?, folderId? } → rename / set visibility / move (owner or admin)
 DELETE .../assets/deliverables/{id}                                                       # deletes all versions
 POST   .../assets/collections                          { name, deliverableIds[] } → { id }
 POST   .../assets/collections/{id}/share               { expiresAt?, gate?, password?, domains? } → { url }   # /d/<token>
@@ -77,7 +81,19 @@ GET    /v1/files/{deliverableId}/content               # latest version bytes �
 
 **Manage:** `GET .../assets/links` → every link from the scope (gate, expiry, `viewCount`, revoked/expired). `POST .../assets/links/{linkId}/revoke` kills a link (page + bytes 404).
 
+**Files → pages, and copies** (owner/admin; removal owner only):
+
+```
+POST   .../assets/to-artifacts                 { dryRun?, limit?, retry? } → { converted[], kept[], inProgress, remaining }
+GET    .../assets/duplicates                   → { groups:[{ sha256, sizeBytes, pages[] }] }   # read-only
+POST   .../assets/duplicates/remove            { keep, remove[], confirm: true } → { kept, removed[], retentionDays }
+```
+
+Repeat `to-artifacts` until `remaining` is 0; calling it again mid-batch (after a timeout) is safe — a file never becomes two pages, and `inProgress` counts files another call is still converting. `duplicates` matches pages by the content of the file they came from, never by name (two documents can share one), skips hand-written HTML pages and shows a private page only to its owner. Never remove copies on your own: list the groups, ask the workspace owner which page to keep, then call `remove` with `confirm: true` — the copies go to the 30-day trash, and anything that is not a copy of `keep` refuses the whole request (`409 NOT_A_DUPLICATE`).
+
 **Open notify:** the first time a delivery link is opened, the sender gets an email ("…opened your delivery"); deduped on the 0→1 view transition. For a domain-gated link the viewer's email is included.
+
+**The recipient is told.** Every `/d/<token>` page (the files and any gate) shows one line: *The sender can see when and how often this link is opened.* A domain gate adds *, and the email you enter* before they type it (es: *Quien te lo envió puede ver cuándo y cuántas veces se abre este enlace* / *, y el mail que ingreses*). The collection's name and files never replace it.
 
 - **Upload** is two steps: request → `PUT` the bytes to the returned `uploadUrl`. The blob persists on `PUT` (no confirm step).
 - A **deliverable** is a named, versioned file. The library lists each deliverable at its latest version (`latestVersion`, `versionCount`).
@@ -85,7 +101,7 @@ GET    /v1/files/{deliverableId}/content               # latest version bytes �
 
 ## Limits
 
-Per file 500 MB · per bucket 10 GB · 10 000 files. Any MIME except executable/script file extensions (`.js/.html/.exe/.php/…`), which stay blocked.
+Per file 500 MB · per bucket 10 GB · 10 000 files. Any MIME except executable/script file extensions (`.js/.html/.exe/.php/…`), which stay blocked. Stored filenames are folded to letters, digits, spaces and `_ - . ( ) [ ]` (accents are dropped, other symbols become `-`); the file's `name` keeps what the person typed. Whatever is stored is served as a download (`attachment` + `nosniff` + `sandbox` CSP) except image, video, audio and PDF, which render inline; SVG always downloads.
 
 ## Notes
 

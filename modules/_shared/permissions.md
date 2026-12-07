@@ -45,13 +45,13 @@ await sdk.collaborators.transferOwnership('alice@example.com');
 
 ## Access requests (private & workspace artifacts)
 
-When a signed-in user opens a **private** or **workspace** artifact they cannot access, the gate screen offers **Request access** (Google Drive style). The owner is notified via Telegram (if linked) and sees pending requests in the **Home** Activity feed (**Needs You**) and inbox banner.
+When a signed-in user opens a **private** or **workspace** artifact they cannot access, the gate screen offers **Request access** (Google Drive style). Someone who can already view an artifact but not edit it gets **Request edit access** on the artifact's tab in ShareOut Home (`role: "editor"`). Every request emails the owner (`access_request` lifecycle email, unless they opted out of product emails), shows in **Home** (**Needs You** / Access requests), and pings Telegram with **Approve** / **Deny** buttons if linked. The requester is emailed when it is approved or declined.
 
 | Endpoint | Method | Who | Action |
 |----------|--------|-----|--------|
-| `/v1/access-requests` | POST | Signed-in user with verified email | Request viewer access to a page by `slug` |
-| `/v1/access-requests/incoming` | GET | Artifact owners | List pending requests across owned pages |
-| `/v1/access-requests/{id}` | POST | Owner of the requested page | `{ "action": "approve" \| "deny" }` |
+| `/v1/access-requests` | POST | Signed-in user with verified email | Request access to a page by `slug`; `role`: `"viewer"` (default) or `"editor"` |
+| `/v1/access-requests/incoming` | GET | Artifact owners, and owners/admins of the artifact's workspace | List pending requests (each with its `role`); optional `?workspace_id=` |
+| `/v1/access-requests/{id}` | POST | Owner of the requested page, or a workspace owner/admin | `{ "action": "approve" \| "deny" }` |
 
 **Create request:**
 
@@ -60,12 +60,12 @@ POST /v1/access-requests
 Authorization: Bearer so_xxx
 Content-Type: application/json
 
-{ "slug": "my-dashboard" }
+{ "slug": "my-dashboard", "role": "editor" }
 ```
 
-**Approve** grants `viewer` collaborator access automatically (`addCollaboratorEmails`). Owners can also tap **Approve** / **Deny** on the Telegram notification.
+**Approve** adds the requester as a collaborator with the role they asked for — `viewer`, or `editor` for an edit request (`addCollaboratorEmails`). A pending view request upgrades in place to an edit request (one pending row per requester). After a denial, new requests from the same person for 7 days answer `{ "status": "pending" }` without notifying anyone.
 
-Errors: `EMAIL_REQUIRED` (must sign in with email), `HAS_ACCESS`, `IS_OWNER`, `NOT_PRIVATE` (page already open), duplicate pending returns `{ "status": "pending" }`.
+Errors: `EMAIL_REQUIRED` (must sign in with email), `HAS_ACCESS` (already a collaborator — a `viewer` collaborator may still ask for `editor`), `IS_OWNER`, `NOT_PRIVATE` (a view request on a page that is already open), duplicate pending returns `{ "status": "pending" }`.
 
 ## Checking Permissions
 
@@ -84,7 +84,12 @@ if (me.canEdit) {        // owner or editor
 // useful to attribute actions (e.g. who approved an asset).
 ```
 
-**Workspace visibility ≠ edit access.** `visibility: "workspace"` lets every workspace member open the live viewer, but only **owner** and **editor** collaborators can open `/a/{slug}/edit` or mutate data. Workspace `member` role does not imply artifact editor access — add editors explicitly.
+A signed-in viewer (other than the owner) always sees a line at the bottom of the page, drawn by
+the viewer outside the page: *Whoever manages this page can see when you open it.* If the page
+records what someone does under their name (an approval, a submitted form), say so in the page
+itself, next to that action.
+
+**Workspace visibility ≠ edit access.** `visibility: "workspace"` lets every workspace member open the live viewer, but only **owner** and **editor** collaborators can open `/a/{slug}/edit` and change the page. Workspace `member` role does not imply artifact editor access — add editors explicitly. Writing the page's **data** is a separate rule: on a page that is not public, everyone who can open it can write its tables unless the manifest limits them ([who can enter data](../../team/SKILL.md#let-people-open-a-page-and-enter-data)).
 
 UI gating is a convenience — server-side permissions and any row-level [access policy](../../core/access-policy.md) are always enforced regardless of what the client shows. Collaborator management (add/remove/transfer) is done via the REST endpoints in [api/artifacts.md](../../api/artifacts.md#collaborator-api), not the browser SDK.
 

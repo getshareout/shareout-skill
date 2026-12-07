@@ -87,7 +87,7 @@ Only the artifact **owner** can move it. Folder assignment does not affect publi
 
 ## Home UI
 
-The home screen uses a **Personal vs Team** model. Use the **avatar switcher** (avatar menu) to move between **Personal** and each team workspace you belong to. Personal and Team Space each have their own folder chips in one unified top bar.
+Signing in lands in the person's team workspace (several → a list to pick from; **Switch space** in the avatar menu brings it back). The personal home is shown only to people in no workspace. Personal and Team Space folders keep their own folder chips in one unified top bar.
 
 In the **All Artifacts** lens, click a folder to drill in (breadcrumb **All › {folder}**). Owners/admins can create, rename, or delete Team Space folders from that view, and members can create folders and manage the ones they created unless an admin turned that off; personal-folder owners can do the same on Personal home. Deleting a folder unfiles its pages — artifacts are not deleted.
 
