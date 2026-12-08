@@ -235,9 +235,10 @@ $ORIGIN_HOST/embed/{slug}   → Embeddable iframe
 
 **Visibility rules** (the artifact response carries `embed_url`, `embed_allowed`, `embed_origins`):
 - `public`: embeddable anywhere by default. `embed_origins` is optional; set it to limit the sites.
-- Not public (`private` or `workspace`): embeddable only on the sites its owner lists in `embed_origins`, at least one (`*` is refused). Inside the frame a visitor who is not signed in sees a "Sign in to view" card; after signing in (a small popup) they see the page only if they already have access to it. Permissions do not change: same people, same data rules.
+- Not public (`private` or `workspace`): embeddable only on the sites listed in `embed_origins`, at least one (`*` is refused). Inside the frame a visitor who is not signed in sees a "Sign in to view" card; after signing in (a small popup) they see the page only if they already have access to it. Permissions do not change: same people, same data rules.
 - Pages opened with a one-time code, a password or credentials cannot be embedded.
 - A site is an origin: `https://example.com` (optionally with a port). `http://localhost:PORT` is accepted for local development. A bad value fails the PATCH with the standard error `{ success: false, error, code }`.
+- **Who sets it:** the page's owner and editors, and the owners and admins of its workspace — an admin does not have to add themselves as an editor first (`GET /v1/artifacts/{id}` returns `can_manage_embed`). An admin who doesn't edit the page may send only `embed_allowed` / `embed_origins` (anything else → `403 FORBIDDEN`; name, content and visibility stay its editors'), and gets back `{ success, id, visibility, auth_method, embed_allowed, embed_origins, embed_url, can_manage_embed }`. A page inside a restricted folder needs an admin who can open it (`403 ACCESS_FORBIDDEN`); turning it on for a page that opens with a one-time code, a password or credentials answers `409 EMBED_NOT_AVAILABLE`. Every change of the sites is in the workspace's Activity log (`artifact.embed_origins`).
 - People: Home → Share → "Insert in another site" does the same (switch, sites, code to paste). Tell the person in plain words ("insert it in your site"), not "iframe" or "origin".
 
 **Configure embedding via API:**
@@ -257,6 +258,18 @@ await fetch('/v1/artifacts/{id}', {
   body: JSON.stringify({ embed_allowed: false })
 });
 ```
+
+A workspace owner or admin sends the same PATCH for a closed page they don't edit, with the
+embed fields only:
+
+```bash
+curl -X PATCH "$ORIGIN/v1/artifacts/$ARTIFACT_ID" \
+  -H "Authorization: Bearer $SHAREOUT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"embed_allowed": true, "embed_origins": ["https://intranet.example.com"]}'
+```
+
+Over the MCP connector: `set_page_embed` (`artifact_id`: id, link or slug; `embed_allowed`; `sites`
+replaces the list, `[]` clears it) returns the settings and the code to paste; `get_page_embed` reads them.
 
 ---
 

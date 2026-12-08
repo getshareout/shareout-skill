@@ -483,7 +483,11 @@ Restore a soft-deleted artifact. Clears the deletion, allocates a fresh routing 
 
 ## PATCH /v1/artifacts/{id}
 
-Update artifact metadata. Requires owner or editor access.
+Update artifact metadata. Requires owner or editor access — except where the page can be
+inserted in other sites (`embed_allowed`, `embed_origins`), which workspace owners and admins
+also change without being its editors (embed fields only; see
+[modules/dashboards/publishing.md](../modules/dashboards/publishing.md#embed-urls)). `GET` returns
+`can_manage_embed` for the caller.
 
 ```http
 PATCH /v1/artifacts/{id}
@@ -501,6 +505,8 @@ Common fields:
 | `tags` | string[] | Replaces the artifact's tag set (max 12, ≤32 chars each; `[]` clears). Single-tag edits: `POST /v1/artifacts/{id}/tags {"label"}` / `DELETE /v1/artifacts/{id}/tags/{label}` |
 | `access_policy` | object | Row-level access policy — see [core/access-policy.md](../core/access-policy.md) |
 | `social_title` / `social_description` / `social_image_url` | string \| null | Link preview overrides |
+| `embed_allowed` | boolean | Whether other sites may show the page (`/embed/{slug}/`) |
+| `embed_origins` | string[] \| null | The sites that may show it (`https://host[:port]`); required (≥ 1, no `*`) for a page that isn't public |
 | `allow_anon_write` | boolean | Let anonymous visitors mutate json/tables/blobs/datasets on public artifacts |
 | `allow_anon_email` | boolean | Let anonymous visitors send outbound email |
 | `allow_anon_agent` | boolean | Let anonymous visitors use in-artifact AI chat |
