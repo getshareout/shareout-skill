@@ -430,7 +430,7 @@ Do these only if the user asked — order of value:
 | Split artifact CDN | Second host + `ARTIFACT_ORIGIN` | optional hardening |
 | Docs site | Deploy `docs-site/` separately; set `DOCS_HOST` + `DOCS_ORIGIN` | optional |
 
-Full ops: Self-host overview (`docs-site/src/content/docs/self-host/overview.md` in the `getshareout/shareout` repo).
+Full ops: Self-host overview (`docs-site/src/content/docs/self-host/overview.mdx` in the `getshareout/shareout` repo).
 
 ---
 
