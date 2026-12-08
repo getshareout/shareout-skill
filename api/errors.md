@@ -182,7 +182,7 @@ retry once. Tell the user you need them to reconnect; never ask them to paste a 
 **429 rate limited** (`RATE_LIMIT_EXCEEDED` on publish / account creation / AI, `RATE_LIMITED` on the data plane) — on publish (`POST
 /v1/publish` and the session `/create` builder — both enforce the same cap), the body
 and headers are actionable: `error` states the limit and reset time in words ("Daily
-publish limit reached (100 per day). It resets at HH:MM UTC, in about N hours."), plus
+publish limit reached (1000 per day). It resets at HH:MM UTC, in about N hours."), plus
 `limit` / `remaining` / `reset` (unix seconds) / `retryAfter` (seconds) fields and
 `X-RateLimit-Remaining` / `X-RateLimit-Reset` / `Retry-After` headers. Other surfaces
 (AI chat, scheduled jobs) may only return the code — see the specific doc

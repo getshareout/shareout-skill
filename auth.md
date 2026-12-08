@@ -306,7 +306,7 @@ X-RateLimit-Reset: 1705420800
 ```json
 {
   "success": false,
-  "error": "Daily publish limit reached (100 per day). It resets at 14:00 UTC, in about 3 hours.",
+  "error": "Daily publish limit reached (1000 per day). It resets at 14:00 UTC, in about 3 hours.",
   "code": "RATE_LIMIT_EXCEEDED",
   "limit": 100,
   "remaining": 0,
