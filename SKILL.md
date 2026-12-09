@@ -142,18 +142,18 @@ load [deploy/SKILL.md](deploy/SKILL.md).
 
 ## Version check (against **their** origin)
 
-This skill's version is `2.96.0` (`skill.json`; the frontmatter holds only `name` and `description`).
+This skill's version is `2.97.0` (`skill.json`; the frontmatter holds only `name` and `description`).
 
 1. Keep the full version of the copy you downloaded: `X-Skill-Version` on `GET $ORIGIN/v1/skill`
-   (or `version` from `GET $ORIGIN/v1/skill/version`), e.g. `2.96.0+18c8deb6`.
-2. Send it on **every** `/v1` call: `X-ShareOut-Skill: 2.96.0+18c8deb6` (only this file? send `2.96.0`).
+   (or `version` from `GET $ORIGIN/v1/skill/version`), e.g. `2.97.0+18c8deb6`.
+2. Send it on **every** `/v1` call: `X-ShareOut-Skill: 2.97.0+18c8deb6` (only this file? send `2.97.0`).
 3. A response with `skill_update` (or the `X-ShareOut-Skill-Latest` header) means your copy is out
    of date: stop, download `GET $ORIGIN/v1/skill`, replace your local copy, keep its new version,
    then continue. The call itself went through; don't repeat it.
 4. No skill endpoint yet (brand-new deploy mid-setup): use this repo copy and finish [deploy/SKILL.md](deploy/SKILL.md).
 
 Using the ShareOut connector (MCP) with this skill from a plugin? Its instructions name the current
-version; if it isn't `2.96.0`, tell the person in plain words to update the ShareOut plugin.
+version; if it isn't `2.97.0`, tell the person in plain words to update the ShareOut plugin.
 
 ---
 

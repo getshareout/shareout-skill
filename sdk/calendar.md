@@ -6,7 +6,8 @@ A page can show its owner's free times and take bookings on the owner's Google C
 **What is fixed on the server, whatever the page's code does**
 
 - Only the page's **owner** turns it on, for that one page, with their own connected calendar and their limits.
-  Editors, viewers and Agent tokens cannot turn it on or change the limits.
+  Editors, viewers and Agent tokens cannot turn it on or change the limits. An owner or admin of the page's workspace
+  can turn it off, see who booked and cancel a booking, and nothing else.
 - Visitors get **free times only**, inside those limits. Never what the owner is busy with, never outside the window.
 - **Who can book** is the owner's choice, `who_can_book` in the limits:
   - `"anyone"` (the default): on a page people open without an account (public, or past its password), a visitor
@@ -88,9 +89,10 @@ try {
 | `sdk.calendar.slots({ from, to })` | anyone who can open the page | `{ time_zone, slot_minutes, from, to, slots }`; `from`/`to` only narrow the owner's window |
 | `sdk.calendar.book({ start, name, email?, note })` | a signed-in person, a confirmed email, or (who_can_book `anyone`) a visitor who types `email` | `{ booking: { id, start, end, status, title, time_zone }, cancel_token? }` |
 | `sdk.calendar.mine()` | the same | the caller's own bookings on this page |
-| `sdk.calendar.cancel(id, { cancelToken }?)` | the person who booked (with their `cancel_token` when they have no account), or the page's owner | `{ booking, calendar_event }`; Google emails the cancellation |
-| `sdk.calendar.bookings()` | the page's owner and editors | every booking with `name`, `email`, `note` |
-| `sdk.calendar.enable(settings)` / `disable()` | the page's owner only | `{ enabled, settings }` |
+| `sdk.calendar.cancel(id, { cancelToken }?)` | the person who booked (with their `cancel_token` when they have no account), the page's owner, or an owner or admin of its workspace | `{ booking, calendar_event }`; Google emails the cancellation from the owner's calendar. `booking.cancelled_by` is `booker`, `owner` or `admin` |
+| `sdk.calendar.bookings()` | the page's owner and editors, and the workspace's owners and admins | every booking with `name`, `email`, `note` |
+| `sdk.calendar.enable(settings)` | the page's owner only | `{ enabled, settings }` |
+| `sdk.calendar.disable()` | the page's owner, or an owner or admin of its workspace | `{ enabled: false }`; bookings already made stay |
 
 ## REST and errors
 
@@ -103,7 +105,7 @@ and the code step `POST …/calendar/_guest/code` `{ email, name }` → `POST �
 |--------|--------|------------|
 | 400 | `VALIDATION_ERROR` (`param: "email"`) | One plain address is needed (or, with a proven email, none or the same one) |
 | 401 | `VERIFY_EMAIL_REQUIRED` | The owner asks for a confirmed email: run the code step (the SDK does), then send the booking again |
-| 403 | `OWNER_ONLY` | Only the page's owner turns bookings on or changes the limits |
+| 403 | `OWNER_ONLY` | Only the page's owner turns bookings on or changes the limits (it uses their own Google Calendar). Turning them off, or cancelling someone's booking: the owner, or an owner or admin of the page's workspace |
 | 409 | `NOT_CONNECTED` | The owner opens the `connect_url` in the hint first |
 | 409 | `BOOKINGS_CLOSED` | The page is not taking bookings; only its owner can open them again. The code step (`…/calendar/_guest/code`) answers the same while it is closed |
 | 409 | `SLOT_TAKEN` | Read the free times again and offer another one |
@@ -111,8 +113,37 @@ and the code step `POST …/calendar/_guest/code` `{ email, name }` → `POST �
 | 429 | `BOOKING_LIMIT_REACHED` | Show `hint`; `reason` is `email_page`, `email_hour`, `email_day`, `page_day`, `day_full`, `network`, `network_anon`, `email_tries` or `busy` |
 | 502 | `CALENDAR_UNAVAILABLE` | Google could not be reached; try again in a minute |
 
+## By chat: MCP and the assistant
+
+The same capability without writing code, for a signed-in person (the ShareOut connector in Claude or ChatGPT, the
+assistant in the web app, and the assistant in the person's private Telegram chat). Same rules as the routes above.
+
+| Tool | Who | What it does |
+|------|-----|--------------|
+| `calendar_status` `{ artifact_id? , workspace_id? }` | a member (workspace); anyone who can open the page (page) | Workspace: `available`, `connected`, and `connect_url` when not connected. Page: `enabled`, `settings`, and for its owner `why` / `hint` / `connect_url` |
+| `set_page_bookings` `{ artifact_id, enabled?, time_zone?, title?, slot_minutes?, days?, day_start?, day_end?, days_ahead?, min_notice_minutes?, max_per_day?, who_can_book?, confirm_token? }` | on and limits: the page's owner only; off: the owner, or an owner or admin of the workspace | Turns bookings on (the first time only `time_zone` is needed; `title` defaults to the page's name, the rest to the defaults above), changes only the limits sent, or turns them off with `enabled: false`. Two steps over MCP (`confirm_token`) |
+| `page_free_times` `{ artifact_id, from?, to? }` | anyone who can open the page | Free times inside the owner's limits, nothing else |
+| `list_page_bookings` `{ artifact_id }` | the page's owner and editors, and the workspace's owners and admins | Every booking with `name`, `email`, `note` (personal data: for them only) |
+| `cancel_page_booking` `{ artifact_id, booking_id, confirm_token? }` | the page's owner, or an owner or admin of the workspace | Cancels one booking; Google emails the person who booked, from the owner's calendar. Two steps over MCP (`confirm_token`) |
+
+- **Connecting the calendar is the person's own step, in a browser.** No tool can do it: `calendar_status` and
+  `set_page_bookings` return `connect_url`; the person opens it signed in to ShareOut and allows both permissions.
+- **Both changes ask first.** Over MCP `set_page_bookings` (on, new limits and off alike) and `cancel_page_booking`
+  change nothing on the first call: it says what would change and returns a `confirm_token`; call again with it once the
+  person said yes. For `set_page_bookings` that is the page, on or off, the limits as they will be stored and, on a
+  public page, that anyone with the link will see when the owner is free. For a cancellation: whose booking, on whose
+  page, and that Google emails them a cancellation. In the assistant both are a card the person taps.
+- **A workspace owner or admin who does not own the page** can turn its bookings off, see who booked and cancel a
+  booking (the cancellation still goes out from the owner's calendar, and the Activity log names the admin). They
+  cannot turn bookings on or change the limits: that uses the owner's own Google Calendar. Not for a page inside a
+  restricted folder, and never for a plain member or an External member.
+- **Nothing books for someone else.** The invitation goes to one address, the booker's own, from the page itself.
+- Not offered to Agent tokens, to a connection an organization set up automatically (auto-connect), or in a Telegram
+  group. Where the workspace has no Google Calendar (`calendar.bookings` off) every tool answers that it is not set up.
+
 A ready-made page that does all of this: the `agenda` template (`use_template`), whose owner connects the calendar and turns bookings on from a card on the page itself ([api/blocks.md](../api/blocks.md)).
 
-Not there yet: a settings screen (Connectors), MCP / assistant tools, and a human check (Turnstile) on bookings
+Not there yet: a settings screen (Connectors), the workspace routes (`/v1/workspaces/{id}/calendar…`) in the OpenAPI
+file (the page routes above are there), and a human check (Turnstile) on bookings
 without an account (the limits above are what bound them). Requires the instance to have a Google client
 (`GOOGLE_CALENDAR_CLIENT_ID` or `GOOGLE_DRIVE_CLIENT_ID`) and the workspace to have the feature `calendar.bookings` on.
