@@ -523,22 +523,31 @@ re-learned. Two ways that happens:
 - **Now, on request.** A workspace owner/admin (or an instance admin, even outside the
   workspace) calls reindex. It re-learns every live, non-held page and File, or only
   `artifactIds`, through the normal ingest path and metering. Once per workspace per
-  10 minutes (`429 RATE_LIMITED` + `Retry-After`); up to 300 sources per call.
+  10 minutes (`429 RATE_LIMITED` + `Retry-After`); up to 300 sources per call. Without
+  ids, each call carries on with the sources the last one left: call again (after the
+  10 minutes) until `remaining` is 0. A re-learn nobody carried on for a day starts over.
+  `artifactIds` takes page ids and File ids (`dlv_…`). A File that was turned into a page
+  is re-learned as that page and listed in `replaced`; every other id left out is in
+  `skipped`, with why in `reasons`: `deleted`, `held` (waiting for review),
+  `not_published`, or `not_found` (not a page or File of this workspace).
 
 ```bash
 curl -sS -X POST "$ORIGIN/v1/workspaces/$WS/knowledge/reindex" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"artifactIds":["art_…"]}'      # or -d '{}' for everything
-# → 202 { "queued": 1, "remaining": 0, "skipped": [] }
+# → 202 { "queued": 1, "remaining": 0, "skipped": [], "reasons": {}, "replaced": [] }
 
 curl -sS "$ORIGIN/v1/workspaces/$WS/knowledge/status" -H "Authorization: Bearer $TOKEN"
+# owner/admin, every source a page at a time: ?corpus_limit=100&corpus_offset=100
 ```
 
 `GET …/knowledge/status` carries `corpus`: `chunker_version`, `last_reindex_at`, `counts`
 (`queued`, `ready`, `failed`, `unsupported`) and one row per source: `status`, the
 `version` indexed, its `chunker_version` and `outdated`, `chunks`, `chunks_with_page`
 (passages on a sub-page), `chunks_with_anchor` (passages that link to a section heading)
-and the last `error`.
+and the last `error`. It lists the 500 most recently changed. For an owner or admin
+`counts` cover the whole workspace, `total` says how many sources there are, and
+`?corpus_offset=` with `?corpus_limit=` (1–500) reads the rest a page at a time.
 
 Section links (`?page=…&section=…`) use the heading's own `id` (or its wrapping
 section's) when it has one. A heading without an id gets a text slug instead —
@@ -577,7 +586,7 @@ Claude, ChatGPT and Claude Code connected through the [MCP connector](../integra
 | `knowledge_entity` | `GET …/knowledge/entities?q=` + `…/entities/{id}` — one entity, its neighbours, sources and quotes |
 | `knowledge_facts` | facts from `…/entities/{id}`, each with the quoted evidence; optional `filter` |
 | `knowledge_status` | `GET …/knowledge/sources` + entity counts — counts of what's learned, processing, unreadable or not supported; names only the sources that need attention (up to 10 per status) and counts the rest, plus how many were learned by an older chunker (from `…/knowledge/status`) |
-| `knowledge_reindex` | `POST …/knowledge/reindex` (owner/admin, or instance admin); `check_only: true` = `GET …/knowledge/status` per-source progress (the 40 most recently changed sources, and how many more) |
+| `knowledge_reindex` | `POST …/knowledge/reindex` (owner/admin, or instance admin); without ids, call it again until nothing is left; `check_only: true` = `GET …/knowledge/status` per-source progress (the 40 most recently changed sources, and how many more; `offset` reads the next 40) |
 | `knowledge_get` | `GET …/knowledge/files/{path}` — one note in full with its `source_artifacts` (title + link) |
 | `knowledge_from_artifact` | `GET …/knowledge/from/{artifactId}` — the notes learned from one page |
 | `knowledge_view` | `GET …/knowledge/views/{name}?entity=` — run a saved view on one thing (by name or id); `knowledge_rules` lists the views, `knowledge_edit_rules` `add_view` / `preview_view` / `remove_view` defines them (owner/admin) |
@@ -607,7 +616,7 @@ All routes require workspace membership (`status` and `reindex` also accept an i
 | `PUT` | `/v1/workspaces/{id}/knowledge/files/{path}` | Member+ (`index.md`: Admin+) | Replace markdown; marks hand-edited |
 | `DELETE` | `/v1/workspaces/{id}/knowledge/files/{path}?forget=1` | Admin+ | Delete; `forget=1` stops re-learn |
 | `POST` | `/v1/workspaces/{id}/knowledge/enable` | Admin+ | Turn learning on/off |
-| `POST` | `/v1/workspaces/{id}/knowledge/reindex` | Admin+ (instance admin too) | Re-learn every page and File (or `{ "artifactIds": [...] }`) even when unchanged → `202 { queued, remaining, skipped }`; once per 10 min |
+| `POST` | `/v1/workspaces/{id}/knowledge/reindex` | Admin+ (instance admin too) | Re-learn every page and File (or `{ "artifactIds": [...] }`) even when unchanged → `202 { queued, remaining, skipped, reasons, replaced }`; 300 per call, the next call carries on; once per 10 min |
 | `POST` | `/v1/workspaces/{id}/knowledge/backfill` | Admin+ | Queue up to 200 recent live pages for notes, and every page and File for search → `{ queued, kicked, corpus, corpusRemaining }` |
 | `GET` | `/v1/workspaces/{id}/knowledge/search?q=&limit=&full=1&format=md` | Member+ | Cited passages from Files and pages (hybrid search); `full=1` returns whole passages instead of 700-char snippets |
 | `GET` | `/v1/workspaces/{id}/knowledge/sources?limit=` | Member+ | What has been learned: counts by status and kind, recent sources, and the connectors that teach it |
