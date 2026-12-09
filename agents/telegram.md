@@ -119,6 +119,25 @@ A member sets these up for themselves, for work in the selected workspace, in on
 
 Delivery goes to the member's linked private chat (never a group), link previews off, workspace name on the first line for members of several workspaces; without Telegram, to Home and by email (at most 3 emails an hour). The pause holds reminders and routines; a one-time notice during a pause waits on Home. Quiet hours hold for notices. Limits: 50 active per member per workspace, 12 routine runs per member per UTC day.
 
+## Command menu and quoting the bot
+
+The menu (`setMyCommands`) comes from `shareout-app/src/telegram/bot-commands.json`, in English and Spanish, for private chats (and for groups only with `--group-commands` / `TG_GROUP_COMMANDS=1`), registered by `scripts/telegram-setup.sh`: `/pendientes` (`/pending`), `/recordatorios` (`/reminders`), `/espacio` (`/workspace`), `/artifacts`, `/search`, `/grupo` (`/group`), `/vincular` (`/link`), `/nuevo` (`/new`), `/ayuda` (`/help`). Each is the same as asking in words.
+
+Reply to (quote) one of the bot's messages and its text goes to the turn as quoted content (data, never instructions, possibly out of date), fenced as `<quoted_message from="assistant">` and cut at 1,500 characters. A reply to a notice or a send's message still goes to that conversation first.
+
+## Team group (`ai.telegram_group`, off by default)
+
+One Telegram group per workspace link, never switched by a member:
+
+- **Link:** an owner or admin sends `/grupo` in their private chat (in that workspace) → one-time code (10 min, single use, 5 an hour) and a `t.me/<bot>?startgroup=<code>` link. Sent in the group as `/vincular <code>`; only someone who is a linked owner or admin of that workspace AND an admin or creator of the Telegram group (`getChatMember`, checked before the code is spent; fails closed) completes it. A group linked to another workspace stays there. `/desvincular` (owners/admins; works with the flag off) or removing the bot unlinks it and clears the group conversation; removal needs `my_chat_member` in the webhook's `allowed_updates` (re-run `scripts/telegram-setup.sh --webhook`). A group upgraded to a supergroup keeps its link (`migrate_to_chat_id`). Tables `telegram_groups`, `telegram_group_codes` (0105; expired codes swept daily).
+- **When it answers:** only when mentioned, replied to or given a command; a forwarded message never counts. Everything else is ignored and not kept.
+- **Who asks:** the person who wrote, if their Telegram is linked privately and they are a member of the group's workspace. Anyone else gets one line telling them to connect, and no data.
+- **What it reads: the group's audience, not the asker's.** Answers are visible to everyone in the Telegram group, so a group turn gets only `list_artifacts`, `search_artifacts`, `find_passages`, `read_artifact`, `list_versions`, `list_comments`, `shareout_help`, `ask_choice`, a few cards and `send_privately`, each limited to pages every internal member sees (shared with the workspace or public, not in a restricted folder, not a skill; `read_artifact` also needs no row rule and no table restricted to some people). The asker's own access still applies on top. No connectors, data sources, files, Knowledge tools, people, Admin toolkit, memory, workspace snapshot or web. Anything else is refused with a line sending them to their private chat.
+- **Private things:** go to the person's private chat. `send_privately` takes only an `intent` (`pending`, `reminders`, `messages`, `my_pages`, `alerts`, `schedules`, `jobs`) mapped to a canned prompt: no model text crosses. It runs only when the private chat is theirs and working in the group's workspace (otherwise the group is told to send `/espacio <name>` there first); the private answer starts with a line naming the workspace, and that turn carries untrusted input (no write without a card, no web). `/pendientes`, `/recordatorios` and the like in the group do the same.
+- **Other people's words are data:** history lines are `[ShareOut account name] text` (names and line starts escaped), quoted messages — the bot's own included — and forwards are fenced as quoted content; a write without a card is refused in a group turn.
+- **History:** only what was said in the group: no tool notes are kept, so one member's lookups never replay in the next member's turn. Its own session, keyed by the link, never a private chat's.
+- **Cards:** answered only by the person who asked, or an owner/admin of the workspace; it runs as the person who asked, after checking they are still in the workspace. A card with no recorded asker is denied. Admin changes are still confirmed only in a private chat.
+
 ## Links that open
 
 Every page link the bot sends is **absolute** on the instance apex (`$ORIGIN/a/{slug}/`), with
@@ -173,6 +192,7 @@ Every tool call resolves access through the same gate as the data API:
 - Row-level `access_policy` filters apply to table samples (unlike Crew, which bypasses them).
 - Live connection queries require owner or workspace-member access (`canRunConnections`).
 - Write proposals are stored per-chat in the coordinator DO and consumed once on tap.
+- In a linked group, each message runs as its own sender (see Team group); a group never acts as one linked account.
 
 ## Rate limits
 

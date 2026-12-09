@@ -44,7 +44,7 @@ removed by a workspace admin in Admin → Billing.
 | **Workspace Admin** (owners/admins) | The `admin` toolkit: `list_members` (`include_activity`: last active, pages, inactive 30+ days), `invite_members`, `set_member_role`, `remove_member`, `resend_invite`, `revoke_invite`, `get_member_types`, `set_member_types`. Every change shows a confirmation card in the person's language (removing someone and cancelling an invite are red) and runs the Admin page's own handler — see [admin-portal.md → Admin by chat](admin-portal.md#admin-by-chat) |
 | **Who can use a data source** (owners, admins, anyone who can manage the source) | The `sources` toolkit: `data_source_access` (who can use it; managers see every person and group), `set_data_source_access` (everyone in the team at Can use / Can use and write, or only chosen people; the saved-queries switch), `share_data_source` (a person by email or a group, a level, `until`, or `remove`). Each change shows a card; narrowing or removing access is red. General access, the team's level and the switch are owners'/admins'; External members never get Can manage — see [data-source-access.md](data-source-access.md) |
 | **Who has a skill, a catalog entry, a shared table or a data source** (its author, anyone who can manage it, owners/admins) | The `sharing` toolkit: `get_access` (who has it; managers see every person and group), `set_access` (everyone in the team at Can use / Can edit, or only chosen people; a skill's suggest-changes switch) and `share_access` (a person or a group at Can use, Can edit or Can manage, optional end date, or stop sharing), with `kind` `skill`, `catalog_entry`, `shared_table` or `connection`. Every change is a confirm card; one the user can't use or manage doesn't exist here Also the access review, read-only: `who_has_access` (who has any data source, table, skill, page, folder, file, catalog entry or shared table, and why — owners/admins, or whoever manages it) and `what_can_access` (what one person can use — owners/admins); nothing the user can't open is named. `request_data_access` (toolkit `data`) asks for a data source or its tables for the user |
-| **What is pending / what needs me** (every member; owners/admins see more) | `needs_attention` (core, always loaded): one SQL-only list of what waits for the person in the selected workspace — confirmations they decide, unread messages, comments assigned to them, failing automations / syncs / data sources, shared pages nobody opened and, for owners/admins, invitations not accepted, access requests, publish approvals and billing — each with title, why, since, what to do and a link. Admin-only items never reach a member; nothing of another workspace is read; `could_not_check` names a part that failed. The prompt makes the assistant call it for "pending", "what needs me", "¿tengo algo pendiente?" and week/day summaries before saying nothing is pending |
+| **What is pending / what needs me** (every member; owners/admins see more) | `needs_attention` (core, always loaded): one SQL-only list of what waits for the person in the selected workspace — confirmations they decide, unread messages, comments assigned to them or mentioning them (open, not answered by them), pages shared with them in the last 7 days they have not opened, the team's answer to their open help requests, failing automations / syncs / data sources, shared pages nobody opened and, for owners/admins, invitations not accepted, access requests, publish approvals and billing — each with title, why, since, what to do and a link. Admin-only items never reach a member; nothing of another workspace is read; `could_not_check` names a part that failed. The prompt makes the assistant call it for "pending", "what needs me", "¿tengo algo pendiente?" and week/day summaries before saying nothing is pending |
 | **Workspace health** (every member; owners/admins see all of it) | `workspace_health` (toolkit `automations`): what is failing, late, slow or unread — automations, spreadsheet and email syncs, Knowledge connectors and data sources (owners/admins), slow pages, pages shared a week that nobody opened — each with why it matters, the fix and where. Read only; withheld in a chat others can read. The admin queue (invites, requests, approvals, invoices, budget) stays `admin_attention` |
 | **Ideas for new agents** (owners/admins) | `agent_ideas` (toolkit `automations`): this week's ideas for the workspace, best first, or `dismiss` one with its `idea_id`. To create one, the user taps **Create** on it in Agents |
 | **Groups** (owners/admins) | The `groups` toolkit: `list_groups` (and one group's people and what is shared with it), `edit_group` (create, rename, add or take out people, delete). `share_artifact` / `unshare_artifact` take `group` (a name or id) instead of emails to share a page with a group of its workspace or stop. Every change shows a card in the person's language (taking people out, deleting and stopping a share are red) — see [groups.md](groups.md) |
@@ -195,12 +195,50 @@ not remembered by a model.
   muted topics (owners/admins also see `monthly_budget_usd`, `spent_this_month_usd`).
 - `PUT /v1/workspaces/{id}/checkin` — owners/admins: `enabled`, `audience` (`admins` | `all`),
   `time_zone`, `monthly_budget_usd` (default 1), `paused`. Any member: `me.paused`, `me.unmute`.
+  `enabled: true` from off needs the operator's `ai.checkin_allowed` for the workspace (else `403 NOT_ALLOWED`);
+  a workspace already on keeps saving its settings, and off always works.
 - `GET /v1/workspaces/{id}/checkin/runs?days=14` — owners/admins: runs, `gated_share` (stopped
   before any model call), model calls, tokens, `estimated_cost_usd`, messages by class and outcome.
 - Assistant tool `checkins` (`status`, `pause_me`, `resume_me`, `unmute_me`, `report`). No MCP tool yet.
+- Urgent between slots, besides an expiring confirmation: a data source that keeps failing (the health
+  report's rule; to its creator if they get check-ins and are an owner/admin, else the owners/admins; again only
+  after a success came between) and a direct message unanswered (not read, and no reply from them, assistant
+  replies included) for more than 2 working hours (09–18, weekdays, workspace clock; waits older than 7 days are
+  Needs-you only). The hourly tick sweeps for both in working hours; anything the member was told about at any
+  severity, muted or already claimed is left out in SQL, before any model call. `needs_attention`'s
+  `mention`, `shared_with_you` and `support_reply` never make a check-in speak (they have their own notices).
+- "What I did": `GET /v1/workspaces/{id}/checkin/activity?period=today|yesterday|7d` and assistant tool
+  `what_i_did` (read only; also in routines) — check-ins by outcome and why it stayed quiet, lines sent,
+  reminders fired, Telegram notices, web-chat cards and assistant-requested confirmations with their outcome,
+  memory changes, web searches and cost. Internal members only; owners/admins also get `team` (counts only,
+  nobody's content). Web-chat cards only: Telegram cards are not counted yet. Home: assistant panel ⋯ →
+  "What I did today".
 
 Turning it on reaches people: confirm with the owner first, and tell them each member must
 have linked Telegram (Settings → Telegram).
+
+## Sharito settings and "My Sharito"
+
+Admin → Sharito: plain switches for what the team's assistant does. Owners/admins switch only what
+the instance operator allowed (`<key>_allowed` flags set at `/v1/admin/features`); the rest is
+locked ("ask us to enable this"). Work email is never switchable here.
+
+- `GET /v1/workspaces/{id}/sharito` — owners/admins: `features[]` (`id`, `enabled`, `allowed`,
+  `can_change`, `coming_soon`) and `checkin` settings; everyone: their own `me` (name, look, tone,
+  time zone, quiet hours). External members: 403.
+- `PUT /v1/workspaces/{id}/sharito/features` `{ feature, enabled }` — owners/admins; `feature` one of
+  `memory`, `reminders`, `checkin`, `web_search`, `notice_buttons`, `personal`. Turning on without the
+  operator's allow → 403 `NOT_ALLOWED`; turning off always works.
+- `PUT /v1/workspaces/{id}/sharito/me` — the caller's own: `name` (Latin letters, digits, spaces, `.'-`;
+  ≤ 24 characters and 3 words; no role-, product- or order-like names such as Admin / Support / ShareOut), `look` (`blue` `green` `orange` `purple` `pink` `teal`),
+  `tone` (`brief` | `detailed`) — these need `ai.sharito_personal` on — and `time_zone`,
+  `quiet_from` + `quiet_to` (`HH:MM`, different), `quiet_weekends`. Reminders follow that clock; check-ins
+  stay quiet 21:00–08:00 and weekends in the person's zone, widened (never narrowed) by their hours.
+- The person's page: `/assistant/sharito?workspace={id}`. When someone links Telegram in a workspace
+  with My Sharito on, the assistant welcomes them once (time zone, quiet hours, a first routine); its
+  buttons work for 7 days, each once.
+
+Changing a switch changes what the assistant does for the whole team: confirm with the person first.
 
 ## Per-client notes (external sharing)
 
