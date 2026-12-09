@@ -118,6 +118,7 @@ try {
 | `sdk.sources` | [../patterns/data-provenance.md](../patterns/data-provenance.md) | Optional in-page drawer + badges (viewers already get a Data button from the manifest) |
 | Live data / BigQuery / Mixpanel in artifacts | [live-data.md](live-data.md) | **Required reading** — auth, anti-patterns, parsing |
 | `sdk.email` | [email.md](email.md) | Outbound email |
+| `sdk.calendar` | [calendar.md](calendar.md) | Free times and bookings on the page owner's Google Calendar |
 | `sdk.comments` | [comments.md](comments.md) | Threaded comments |
 | `sdk.python` | [python.md](python.md) | Run Python in the browser |
 | `sdk.slides` | [../modules/slides/sdk-api.md](../modules/slides/sdk-api.md) | Presentations |

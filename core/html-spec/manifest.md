@@ -161,7 +161,7 @@ Structured records with schema:
 }
 ```
 
-**Write roles** (`write`, optional) — server-enforced on every row mutation. Default `"any"` (anyone who can open the artifact's data API). Use this for multi-role apps (approval rooms, shared forms):
+**Write roles** (`write`, optional) — server-enforced on every row mutation. Default `"any"` (anyone who can open the artifact's data API). Use this for multi-role apps (approval rooms, shared forms). Who **reads** the rows is a separate rule, `read` (below):
 
 | Value | Who can insert / update / delete rows |
 |-------|----------------------------------------|
@@ -207,7 +207,48 @@ set a table's rules with `PUT /v1/artifacts/{id}/table-permissions` `{"tables": 
 (`PUT /v1/workspaces/{id}/table-permissions`: `visitors` yes | verified | no, `page_logins` true | false,
 `default` for tables nobody set). The stricter of workspace and page always wins. Both are audited.
 
-Viewers who POST/PATCH/DELETE against a restricted table get `403 TABLE_WRITE_FORBIDDEN`. Reads (`query` / `count` / `GET`) are never gated by `write`. Fail-closed: a manifest that doesn't parse, or an unknown `write` value, makes the table owner-only; with a separate mobile entry page the stricter declaration of the two wins.
+**Who reads the rows** (`read`, optional): server-enforced on every read of the table. Use it for a
+table people add to but must not read: a public sign-up form, a suggestion box, a survey.
+
+| Value | Who gets the table's rows |
+|-------|---------------------------|
+| absent or `"everyone"` (default) | Everyone who can open the page's data, as always (the page's access policy still filters rows) |
+| `"own"` | Each person only the rows they added (the same identity as `write: "own"`: an account, a page username or a confirmed email); the owner and editors get every row. A visitor nobody can identify gets none |
+| `"editors"` | The page's owner and editors only. Everyone else still adds rows if `write` lets them, and gets back only the row they just added |
+
+```json
+"signups": { "read": "editors", "write": { "add": "anyone", "change": "editors", "delete": "editors" }, "schema": [ … ] }
+```
+
+"Owner and editors" is exactly who `write: "collaborator"` takes: the page's owner, people it is shared
+with as **Can edit**, and an owner or editor page token. A workspace owner or admin who is not one of
+those does not read the rows (they can change the rule, which is audited).
+
+Someone the rule gives no rows gets an empty answer, never an error the page must handle: `query` →
+`{rows: [], total: 0, hasMore: false, restricted: true, hint}`, `count` → `0`, `distinct` → `[]`, a row
+by id → `404 ROW_NOT_FOUND`, the CSV export → `404 NO_DATA`, and the table is left out of `GET /tables`
+(its row count is theirs too). They cannot change or delete its rows (`403 TABLE_READ_FORBIDDEN`), live
+changes of that table (`table.subscribe`) do not reach them, and the page's first paint carries none of
+its rows. Under `"own"` every read, count, export, change and delete is narrowed to the reader's own rows
+(someone else's row by id is `404`, never "not yours"), and live changes go to the owner and editors only.
+There is no count or "is this value already there" to probe: build availability ("slots left") from a
+separate table, never from the restricted one. The `agenda` template is the pattern: a table everyone reads
+holds only what is taken (`reservas`: start, end), a second one with `read: "editors"` holds who took it
+(`reservas_datos`: name, email, note, and the id of the first table's row).
+
+Outside the page, whatever acts for a person gives a table with a read rule (`"own"` included) to the
+page's owner and editors only: the assistant, AI tasks, alerts and metrics, MCP `read_rows`, the ZIP
+export (the table is left out and named in `RESTRICTED_TABLES.txt`), "save as template" (saved without
+rows), syncs that send rows back, and `table.row.*` triggers (an AI task runs only when its owner reads
+that table, a send only when whoever made it does, a "tell me when a row is added" notice only for a
+member who does; the workspace's events list leaves those events out for anyone else). Change it without republishing: `PUT
+/v1/artifacts/{id}/table-permissions` `{"tables": {"signups": {"read": "editors"}}}` (MCP
+`set_table_permissions`) — `{read}` alone leaves who writes as it is, `read: null` goes back to the
+manifest. The workspace has no limit of its own for reads. Fail-closed: an unknown `read` value, or a
+manifest or saved rule that cannot be read, makes the table owner-and-editors only; with a separate
+mobile entry page the stricter declaration wins.
+
+Viewers who POST/PATCH/DELETE against a restricted table get `403 TABLE_WRITE_FORBIDDEN`. Reads (`query` / `count` / `GET`) are never gated by `write`: who reads is `read`, above. Fail-closed: a manifest that doesn't parse, or an unknown `write` value, makes the table owner-only; with a separate mobile entry page the stricter declaration of the two wins.
 
 ```json
 "tables": {

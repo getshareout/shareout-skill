@@ -207,6 +207,16 @@ What else decides it:
   [Table Sources](../core/html-spec/manifest.md#table-sources)). Two exceptions: someone whose
   only way in is a folder or client share writes only with an `edit` share (**Can edit**), and
   a folder guest (no account) only reads.
+- **Everyone who can open a page reads every row of its tables, unless the table says otherwise.**
+  For a table people fill in but must not read (a public sign-up form, a suggestion box, a survey
+  with other people's answers), set the table's `read` rule: `"editors"` — only the page's owner
+  and the people who can edit it see the rows; everyone else still adds theirs — or `"own"` —
+  each person sees only the rows they added. In the manifest (`sources.tables.<name>.read`), in
+  Home (the page's details → More → Data → **Who can see what was added**) or by chat
+  (`set_table_permissions` with `{"tables": {"signups": {"read": "editors"}}}`), without
+  republishing. The server enforces it on every way of reading: the page, exports, the
+  assistant, AI tasks, alerts and MCP. See
+  [Table Sources](../core/html-spec/manifest.md#table-sources).
 - **Join domains** (Admin → Access, or `set_join_domains` by chat): whoever signs in with one of
   those email domains joins the workspace as a **full member**, also when they only came to
   open a page shared with them. To keep someone on that domain limited, an admin invites them
