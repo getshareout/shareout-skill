@@ -200,6 +200,7 @@ too (`decideAccessRequest` lets them).
 | --- | --- | --- |
 | "Who can get into the workspace?" | `get_access_settings`: join domains (and addresses allowed one by one), sign-in length, Claude auto-connect (read only), requests waiting | — (a read) |
 | "Let everyone @acme.com join" / "take it off" | `set_join_domains` (`add`, `remove`) → `PUT /access-policy`, keeping `allowed_emails` | MCP: `confirm_token` · assistant: a card with the list before → after and what it means |
+| "Let lee@studio.com in" / "take her off" | `set_allowed_emails` (`add`, `remove`) → `PUT /access-policy`, keeping the join domains. MCP only; `invite_members` with `access_type: "limited"` offers it in the same step | MCP: `confirm_token`, with the list before → after and what it means |
 | "Make sign-ins last 7 days" | `set_session_length` (`days` 1–30, `null` = the 30-day default) → `PUT /session-policy` | MCP: `confirm_token` · assistant: a card |
 | "Who is asking for access?" / "approve Rita" | `list_access_requests`, `decide_access_request` (`request`: id or email, `decision`: `approve`/`deny`) | MCP: `confirm_token` for either answer, bound to the role asked for · assistant: a card |
 | "Which clients do we have?" | `list_clients` (`client` for one): people, shares with their grant ids | — (a read) |

@@ -223,7 +223,7 @@ What else decides it:
   as an **External member** first; joining by domain then leaves them as they are.
 - **With join domains set**, inviting other addresses (as members, External members or a
   client's people) and sharing a folder or file with them is refused unless the address is in
-  `allowed_emails` (`domain_not_allowed`, `403 DOMAIN_NOT_ALLOWED`). Sharing **one page** by
+  `allowed_emails` (`set_allowed_emails` adds one; `domain_not_allowed`, `403 DOMAIN_NOT_ALLOWED`). Sharing **one page** by
   email follows the same rule (share dialog, `POST /v1/artifacts/{id}/collaborators` and `/share`,
   the assistant, approving an access request), except for people already in the workspace: the
   others come back in `refused` with code `domain_not_allowed`, and `403 DOMAIN_NOT_ALLOWED` when
