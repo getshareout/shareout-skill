@@ -93,6 +93,21 @@ itself, next to that action.
 
 UI gating is a convenience — server-side permissions and any row-level [access policy](../../core/access-policy.md) are always enforced regardless of what the client shows. Collaborator management (add/remove/transfer) is done via the REST endpoints in [api/artifacts.md](../../api/artifacts.md#collaborator-api), not the browser SDK.
 
+
+### Which other pages the viewer may open
+
+A portal's home page hides the buttons for reports its viewer can't open:
+
+```javascript
+const open = await sdk.pages.access(['ventas', 'rrhh', 'it']);   // ids or slugs, ≤ 50, same workspace
+document.querySelectorAll('[data-report]').forEach((b) => { b.hidden = !open[b.dataset.report]; });
+if (!(await sdk.pages.canOpen('it'))) hideItCard();
+```
+
+True/false only. Another workspace's page, a deleted one or a made-up id reads `false`, like one
+they can't open. REST: `POST /v1/data/{artifactId}/pages/access` `{ "pages": [...] }` →
+`{ access: { <ref>: boolean } }`. Opening the page still decides on the server.
+
 ## Module-Specific Extensions
 
 Some modules extend the base permission model:

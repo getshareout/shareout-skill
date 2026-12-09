@@ -80,9 +80,48 @@ or force `format: 'csv' | 'json' | 'text'`). Anything else → `415`, too big �
 point you at `objects.presign`. A key or prefix outside the connector's `prefix` → `403
 PREFIX_FORBIDDEN`. `objects.list` and `objects.get` are cached (60 s / 300 s).
 
+## Live data for viewers who can't use the source
+
+A free `sql.query` from a page runs as **the person viewing it**: it works only for viewers who can
+use the source ([../team/data-source-access.md](../team/data-source-access.md)). For a portal whose
+viewers can't use the source, keep reading live through the page's **saved queries**:
+
+1. Declare each query the page runs in `access_policy.queries` (the author must be able to use the
+   source; an External member counts).
+2. An owner or admin turns on the source's switch **Pages can show the results of their saved
+   queries** (`declared_queries_for_all`, `set_data_source_access`).
+3. Every viewer of the page then sees those queries' results, live from the source. Nobody can send
+   their own SQL.
+
+With no per-row rules, the policy is just the queries (`default: "allow"`, `rules: []`; `field` is
+any plain column name and is not used):
+
+```json
+"access_policy": {
+  "version": 1, "field": "id", "default": "allow", "rules": [],
+  "queries": {
+    "ventas_mes": { "connection": "conn_…", "provider": "supabase", "endpoint": "sql.query",
+      "params": { "body": { "sql": "select mes, sum(total) as total from ventas group by 1" } } }
+  }
+}
+```
+
+```javascript
+const { data } = await sdk.platform.provider('supabase').execute('sql.query', { query: 'ventas_mes' });
+```
+
+No ShareOut dataset or extra job is needed when the source is already modelled (a Supabase table
+filled by the team's own job). `sql.query` returns up to 10 000 rows per call (`maxRows`),
+`timeoutMs` ≤ 120 000, 60 calls/min and 5/s per connection: aggregate in SQL.
+
+A copy (`sdk.connection(name).materialize({ to: 'dataset:…' \| 'table:…' })` on a
+[scheduled job](../api/jobs.md), read with `sdk.dataset()` / `sdk.table()`) is still the choice for
+public links or very heavy queries: viewers read the copy, never the source. Tables hold 100 000
+rows (1 000 per read), a dataset file up to 500 MB, hourly is the finest refresh.
+
 ## Workspace assistant, crews, scheduled jobs
 
-With **AI** switched on for the connector (Connectors card → AI checkbox):
+With **AI** switched on for the connector (Connectors card → AI checkbox, or `set_connection_ai` over MCP; owners and admins):
 
 - `query_connection` runs read-only `SELECT`s on `supabase`, `redshift` and `aurora` like Snowflake/BigQuery.
 - `browse_storage` lists folders (`action: "list"`, `prefix`) and reads files (`action: "read"`, `key`) on `s3`.
