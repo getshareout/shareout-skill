@@ -224,17 +224,21 @@ the instance operator allowed (`<key>_allowed` flags set at `/v1/admin/features`
 locked ("ask us to enable this"). Work email is never switchable here.
 
 - `GET /v1/workspaces/{id}/sharito` — owners/admins: `features[]` (`id`, `enabled`, `allowed`,
-  `can_change`, `coming_soon`) and `checkin` settings; everyone: their own `me` (name, look, tone,
+  `can_change`, `coming_soon`) and `checkin` settings; everyone: their own `me` (name, look, wear, tone,
   time zone, quiet hours). External members: 403.
 - `PUT /v1/workspaces/{id}/sharito/features` `{ feature, enabled }` — owners/admins; `feature` one of
   `memory`, `reminders`, `checkin`, `web_search`, `notice_buttons`, `personal`. Turning on without the
   operator's allow → 403 `NOT_ALLOWED`; turning off always works.
 - `PUT /v1/workspaces/{id}/sharito/me` — the caller's own: `name` (Latin letters, digits, spaces, `.'-`;
   ≤ 24 characters and 3 words; no role-, product- or order-like names such as Admin / Support / ShareOut), `look` (`blue` `green` `orange` `purple` `pink` `teal`),
-  `tone` (`brief` | `detailed`) — these need `ai.sharito_personal` on — and `time_zone`,
+  `wear` (`bow` `glasses` `scarf` `flower`, or null), `tone` (`brief` | `detailed`) — these need `ai.sharito_personal` on — and `time_zone`,
   `quiet_from` + `quiet_to` (`HH:MM`, different), `quiet_weekends`. Reminders follow that clock; check-ins
   stay quiet 21:00–08:00 and weekends in the person's zone, widened (never narrowed) by their hours.
-- The person's page: `/assistant/sharito?workspace={id}`. When someone links Telegram in a workspace
+- Only the fields sent change; a refused `name` comes back 400 with `param: "name"` and a `reason`
+  (`empty` `long` `words` `chars` `reserved`).
+- People edit it in the app's Assistant panel (its face and name, or ⋯ → My Sharito); hand a person
+  `/home?workspace={id}&sharito=me`. `/assistant/sharito?workspace={id}` sends a member there when My
+  Sharito is on. When someone links Telegram in a workspace
   with My Sharito on, the assistant welcomes them once (time zone, quiet hours, a first routine); its
   buttons work for 7 days, each once.
 
