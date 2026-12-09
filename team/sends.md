@@ -66,3 +66,23 @@ The answer carries `send` and, for `now`, `run` (`messages`, `skipped` with reas
   reply only when one workspace wrote to that number in the last two weeks; a quoted one always does.
 - A send whose creator is no longer a full member, or lost access to Contacts it sends to, is
   `paused` on its next firing (`status_reason` says why; owners and admins are told). Nothing is asked.
+
+## Assistant work email (`ai.assistant_mail`, off by default)
+
+- On only where the operator allowed it (`ai.assistant_mail_allowed`, `/v1/admin/features`) and the
+  workspace turned it on (`PUT …/assistant-mail` answers `403 NOT_ALLOWED` until the operator allows it).
+- The workspace assistant's `write_work_email` drafts one work email on behalf of the workspace (to a
+  contact by name, or an address the person typed whole; ≤ 5 recipients, body ≤ 3,500 characters, no
+  attachments) and a `mail_send` confirmation only its requester approves with a tap; no autonomy level
+  applies. The card shows the whole email (confirmation views: `preview_whole: true`, show every line
+  before Confirm). From `EMAIL_AUTOMATED_FROM` as "Sharito de <workspace>", Reply-To
+  `reply+<signed token>@<inbox domain>`, mailto `List-Unsubscribe`.
+- A reply counts with a valid token from an address this message went to (threading headers are recorded
+  as `threaded`, not required); it emits `mail.replied` (`thread_id`, `from`, `threaded`, `text`) and tells
+  the requester on Telegram (View the thread / Reply), or the owners and admins if the requester left.
+  Another sender is ignored without a bounce; auto-replies are kept quietly; "unsubscribe" suppresses.
+- A turn that read a mail thread can only read that thread again and call `write_work_email`.
+- REST (full members, not agent tokens): `GET|PUT /v1/workspaces/{id}/assistant-mail` (`{enabled}`,
+  owners and admins), `GET …/assistant-mail/threads`, `GET …/assistant-mail/threads/{thread_id}` (a member
+  sees their own threads, owners and admins all). Daily caps, counted at the tap: `ASSISTANT_MAIL_NEW_PER_DAY`
+  (default 10), `ASSISTANT_MAIL_MEMBER_PER_DAY` (default 20), `ASSISTANT_MAIL_INSTANCE_PER_DAY` (default 200).

@@ -104,6 +104,21 @@ Destructive or mutating actions **never run until you tap Confirm** on an inline
 
 The data-write tools go through the same handlers as the data API (row/key limits and validation are identical) and honour the row-level `access_policy` — so a row-scoped editor can only write within their scope, and the JSON store stays owner/editor-only when a policy is active. The bot adds to **existing** tables only (it won't create one from chat); ask `read_artifact` first to learn a table's columns or the JSON keys before shaping the write.
 
+### Reminders, routines and notices (private chat only, no card)
+
+A member sets these up for themselves, for work in the selected workspace, in one call each; the reply repeats what will happen and when. After any other tool call in the same turn, `remind_me`, `create_routine`, `tell_me_when` and `change_reminder` return a confirmation card with the exact text and time instead (saved on the member's OK). Workspace flag `ai.reminders` (off by default). Stored in `requested_items` (src/reminders); timing by the workspace's ConfirmationClock Durable Object alarm (within seconds), hourly sweep as backstop.
+
+| Tool | What it does |
+|---|---|
+| `remind_me` | One-time reminder: `text`, `at` (local `YYYY-MM-DDTHH:MM`) or `in_minutes`, `time_zone` (IANA; asked once, then saved per person). Delivered with Done / Snooze 1 h / Tomorrow buttons |
+| `create_routine` | `text` (the instruction), `name` (heads each run), `times` + `days` or `every_minutes` (≥ 30), `only_if_changed`. Each run is a stateless, answer-only assistant turn as the member (tools from the same selection as a private-chat turn, `readOnly`, then only an explicit list of reads), metered in the workspace AI budget; a "stop" button on each result |
+| `tell_me_when` | A notice on a workspace event: `reply_to_send`, `row_added` / `row_changed` (`page_id`, `table`, `more_than_rows`), `file_uploaded`, `document_opened` / `document_signed` / `document_completed`, `sync_failed`, `waiting_for_ok`, `purchase_order_received`, `mail_replied` (a reply to a work email the member asked for — told only to that requester; optional `thread_id`); `repeat`. Stored as a `triggers` row with `target_kind` `notice` (not counted against the workspace's 200 triggers; 20 per member). Anything else: offer a routine |
+| `list_reminders` | The member's items plus their current local time; `all_members` for owners/admins (owner, kind, schedule, state; no text) |
+| `change_reminder` / `delete_reminder` | Change text, time or schedule, pause/resume; delete (owners/admins: anyone's in the workspace) |
+| `my_notice_settings` | Pause (`today`, `pause_hours`, `off`), quiet hours, time zone |
+
+Delivery goes to the member's linked private chat (never a group), link previews off, workspace name on the first line for members of several workspaces; without Telegram, to Home and by email (at most 3 emails an hour). The pause holds reminders and routines; a one-time notice during a pause waits on Home. Quiet hours hold for notices. Limits: 50 active per member per workspace, 12 routine runs per member per UTC day.
+
 ## Links that open
 
 Every page link the bot sends is **absolute** on the instance apex (`$ORIGIN/a/{slug}/`), with
