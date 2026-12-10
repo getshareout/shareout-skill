@@ -476,7 +476,7 @@ Full guide: [workspace-connections.md](workspace-connections.md) (shared vs **pe
 | `PUT` | `/v1/workspaces/{id}/connections/{connectionId}/my-credentials` | Member+ | Save/update **your** token for a `per_user` connector. |
 | `DELETE` | `/v1/workspaces/{id}/connections/{connectionId}/my-credentials` | Member+ | Remove **your** saved token. |
 | `POST` | `/v1/workspaces/{id}/connections/test` | Admin+ | Verify pasted credentials before saving. |
-| `PATCH` | `/v1/workspaces/{id}/connections/{connectionId}` | Admin+ | Toggle `agent_query_enabled` for workspace assistant. |
+| `PATCH` | `/v1/workspaces/{id}/connections/{connectionId}` | Admin+ | Toggle `agent_query_enabled` for workspace assistant; set `freshness` (`live`/`5m`/`1h`/`1d`, or `cacheTtl` 0..86400) on generic sources. |
 | `POST` | `/v1/home/agent/chat` | Member+ | Home agent chat (SSE). Body `{ text, threadId?, context? }`. Requires `ai.web_agent`. `context` (from an editor: `artifactId`, `surface` `edit`\|`editor`, `path?`, `selection? { selector \| editorId, tagName, textPreview }`, `html`, `htmlMode?`) needs edit rights on the page and internal membership of its workspace (the chat runs in that workspace); the assistant then proposes page changes on the draft as SSE `page_patch { artifactId, changeId, response }` and never publishes them. |
 | `POST` | `/v1/home/agent/transcribe?seconds=` | Member+ | Transcribe mic audio (raw body). Returns `{ text }`. Requires `ai.web_agent`. |
 | `POST` | `/v1/home/agent/confirm` | Member+ | Confirm a pending Home agent action (JSON or SSE for builds). |

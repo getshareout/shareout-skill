@@ -235,6 +235,27 @@ Content-Type: application/json
 
 Off by default. Use read-only credentials. Toggle in the connectors admin UI (**AI query: On/Off**).
 
+### How fresh pages' results are (Update data)
+
+Sources pages query directly (`kind: "generic"`: REST API, BigQuery, Snowflake) keep each query's answer
+for a while so pages load fast and the source is asked less. Owners and admins pick how long on the
+source's card in **Data** (**Update data**): **Live (always asks)**, **Every 5 minutes** (default),
+**Every hour**, **Every day**. Same over the API and MCP (`set_connection_freshness`):
+
+```http
+PATCH /v1/workspaces/{workspaceId}/connections/{connectionId}
+Content-Type: application/json
+
+{ "freshness": "1h" }
+```
+
+`freshness`: `live` | `5m` | `1h` | `1d`, or `cacheTtl` in seconds (0..86400) for other values. Also
+accepted on create. Audited as `connection.update` (`detail.cacheTtl.from/to`); a kept answer older than
+the new setting is never served again. Platform connectors answer `400` (they keep their own timing).
+Pages show "Updated N min ago" from each result's `fetchedAt` and a refresh button that queries with
+`{ cache: false }` ([../sdk/connections.md](../sdk/connections.md#how-fresh-live-results-are)).
+Per-person sources keep each member's answers apart.
+
 ### Per-user platform connectors
 
 Platform connectors (`kind: "platform"`) can use `credentialScope: "per_user"` so each member supplies their own credentials via `my-credentials`. Supported per-user auth types:

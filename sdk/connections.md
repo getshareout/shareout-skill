@@ -14,8 +14,9 @@ with encrypted credentials; the artifact references them by name.
 ## Methods
 
 ```typescript
-// Live query (cached server-side per the connection's TTL)
+// Live query (an answer is reused per the source's freshness, below)
 query<T>(query: string | object, options?: { cache?: boolean; ttl?: number; params?: object }): Promise<QueryResult<T>>
+// QueryResult<T> = { data: T; cached: boolean; fetchedAt: string /* ISO */; executionTimeMs: number; rowCount?: number }
 fetch<T>(query, options?): Promise<T>   // same, returns .data directly
 
 // Extract once → store durably (the "import" model)
@@ -27,6 +28,34 @@ materialize(params: {
   format?: 'json' | 'csv';     // dataset only, default json
 }): Promise<MaterializeResult>
 ```
+
+## How fresh live results are
+
+Each source has a **freshness** an owner or admin picks (Data → the source's card → **Update data**,
+MCP `set_connection_freshness`, or `PATCH /v1/workspaces/{id}/connections/{connectionId}` with
+`{ "freshness": "1h" }`): **live** (asks the source every time), **5m** (default), **1h** or **1d**.
+Within that time everyone opening the page gets the same kept answer — fast, and fewer calls to the source.
+
+- `options.cache: false` asks the source now (and keeps the new answer for the next viewers): use it for a **Refresh** button.
+- `options.ttl` (seconds, 0..86400) overrides the freshness for one call; `0` = always ask, nothing kept.
+- Every result carries `fetchedAt` (ISO time the source answered; for a kept answer, when it was first fetched).
+
+**On every page that shows live data, show "Updated N min ago" from `fetchedAt` and a refresh button:**
+
+```javascript
+const sales = sdk.connection('sales_api');
+async function load(fresh) {
+  const r = await sales.query('/orders/summary', fresh ? { cache: false } : undefined);
+  render(r.data);
+  const min = Math.round((Date.now() - Date.parse(r.fetchedAt)) / 60000);
+  // es: "Actualizado hace 3 min" / "Actualizado recién"
+  document.querySelector('#updated').textContent = min < 1 ? 'Updated just now' : `Updated ${min} min ago`;
+}
+document.querySelector('#refresh').onclick = () => load(true);
+load(false);
+```
+
+Write it in the page's language; never say "cache" or "TTL" to the reader.
 
 ## Live vs. extract — which to use
 

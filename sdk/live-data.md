@@ -111,9 +111,11 @@ const r = await sdk.connection('meta').query(
   { endpoint: '/act_123/insights', method: 'GET' },
   { params: { fields: 'impressions,clicks' }, ttl: 120 }
 );
-const payload = r.data; // .query() keeps { data, cached, executionTimeMs }
+const payload = r.data; // .query() keeps { data, cached, fetchedAt, executionTimeMs }
 ```
 
+Show "Updated N min ago" from `r.fetchedAt` and a refresh button that calls `query(q, { cache: false })`:
+[connections.md → How fresh live results are](connections.md#how-fresh-live-results-are).
 See [connections.md](connections.md) for materialize / scheduled refresh.
 
 ## Data Platform providers (BigQuery, Snowflake, GA, Shopify)
