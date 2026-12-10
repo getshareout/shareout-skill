@@ -595,7 +595,7 @@ Claude, ChatGPT and Claude Code connected through the [MCP connector](../integra
 | `knowledge_coverage` | `GET …/knowledge/views/{name}/coverage` (owner/admin) — how far a saved view reaches and what blocks the rest; no `view` when there is only one ([above](#what-a-saved-view-still-misses-coverage-and-the-fix-queue-owners-and-admins)) |
 | `knowledge_suggestions` | `GET …/knowledge/views/{name}/suggestions?kind=pair\|same` (owner/admin) — one proposal per item with the exact `knowledge_edit_entity` merge that fixes it |
 | `knowledge_company_map` | `GET …/knowledge/company-map` — the processes by band with their counts, coverage, top gaps, sources and where the person asking is |
-| `knowledge_process_board` | `GET …/knowledge/processes/{id}/board` — one process (by name or id): who, how (procedures and their state), with what, what comes out, gaps, neighbours |
+| `knowledge_process_board` | `GET …/knowledge/processes/{id}/board` — one process (by name or id): who, how (procedures and their state), with what, what comes out, gaps, neighbours; its connections of other types (any verb) are in `knowledge_entity` |
 | `knowledge_actions` | `GET …/knowledge/actions?object=&profile=&step=&person=&about=` — what may be done to things, by which profiles, from which state to which; with `person` + `object` + `state` it answers whether that person may act now |
 | `knowledge_edit_actions` | `POST/PUT/DELETE …/knowledge/actions[/{id}]`, `PUT …/knowledge/actions/states/{object}` — add, change, remove an action; set an object's states (owner/admin) |
 | `knowledge_explore` | `GET …/knowledge/explore` — people, profiles, processes, documents or systems, 50 at a time, grouped and filtered, every group's count |
