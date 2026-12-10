@@ -115,7 +115,7 @@ A member sets these up for themselves, for work in the selected workspace, in on
 | `tell_me_when` | A notice on a workspace event: `reply_to_send`, `row_added` / `row_changed` (`page_id`, `table`, `more_than_rows`), `file_uploaded`, `document_opened` / `document_signed` / `document_completed`, `sync_failed`, `waiting_for_ok`, `purchase_order_received`, `mail_replied` (a reply to a work email the member asked for — told only to that requester; optional `thread_id`); `repeat`. Stored as a `triggers` row with `target_kind` `notice` (not counted against the workspace's 200 triggers; 20 per member). Anything else: offer a routine |
 | `list_reminders` | The member's items plus their current local time; `all_members` for owners/admins (owner, kind, schedule, state; no text) |
 | `change_reminder` / `delete_reminder` | Change text, time or schedule, pause/resume; delete (owners/admins: anyone's in the workspace) |
-| `my_notice_settings` | Pause (`today`, `pause_hours`, `off`), quiet hours, time zone |
+| `my_notice_settings` | Pause (`today`, `pause_hours`, `off`), quiet hours (start and end must differ; equal ones are refused and nothing is saved), time zone |
 
 Delivery goes to the member's linked private chat (never a group), link previews off, workspace name on the first line for members of several workspaces; without Telegram, to Home and by email (at most 3 emails an hour). The pause holds reminders and routines; a one-time notice during a pause waits on Home. Quiet hours hold for notices. Limits: 50 active per member per workspace, 12 routine runs per member per UTC day.
 
