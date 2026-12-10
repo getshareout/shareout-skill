@@ -471,7 +471,9 @@ system (an HR system), use `knowledge_connector_source`: one question at a time,
 back, approve only after a yes. Knowledge writes in the workspace's language with one name per
 connection (its vocabulary: `knowledge_rules`, `knowledge_edit_rules` `set_connection`); to tidy up
 what it learned before, `knowledge_cleanup` (owners and admins): show the preview, apply only the
-groups the person approved, undo the newest if asked. The connector also covers page history
+groups the person approved, undo the newest if asked. To load a company's structure from a photo of a
+sketch or an outline, `knowledge_structure` (owners and admins): read the photo yourself and send it as
+`pieces`, go through the draft with the person, apply only after their yes. The connector also covers page history
 (`list_versions`, `restore_version`), review (`list_comments`, `add_comment`, `resolve_comment`,
 `assign_comment`, `approve_version`; `add_comment` posts as the person in two steps, like
 `send_message`: show the preview, confirm only after a yes), schedules (`list_jobs`), spreadsheet syncs
