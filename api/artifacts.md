@@ -85,16 +85,19 @@ Create or update an artifact.
 
 When `moderation.status === "pending"`, tell the user their page is **under an automated safety review** — it usually clears within the hour and **goes public automatically**, no action needed. Do **not** present the URL as live/public yet; share it as "publishing shortly" or offer the private link. When `status === "blocked"`, the page stays private and needs support. Absent means the page published at the requested visibility.
 
-**Visibility downgrade** (`visibility`, `visibility_downgraded`, `requested_visibility`, `notice`): the response always carries the page's real `visibility`. When it came out more private than asked, `visibility_downgraded` is `true`, `requested_visibility` is `"public"`, and `notice` says why in plain words. Causes besides a moderation hold: the instance turned public links off (`OPEN_VISIBILITY_DISABLED`), the account has **no verified email** (anonymous `create-account` accounts always publish privately until an email is linked), or the public-artifact cap is reached. A publish with **no** `visibility` (and no `private` / `password` / `share_with`) asks for public, so it is reported the same way:
+**Visibility downgrade** (`visibility`, `visibility_downgraded`, `requested_visibility`, `notice`): the response always carries the page's real `visibility`. When it came out more private than asked, `visibility_downgraded` is `true`, `requested_visibility` is `"public"`, and `notice` says why in plain words. Causes besides a moderation hold: public pages are turned off for this workspace or account, the account has **no verified email** (anonymous `create-account` accounts always publish privately until an email is linked), or the public-artifact cap is reached. A **new** page published with **no** `visibility` is never a downgrade (see the `visibility` field below):
 
 ```json
 {
   "visibility": "private",
   "visibility_downgraded": true,
   "requested_visibility": "public",
-  "notice": "Public links are turned off on this instance (OPEN_VISIBILITY_DISABLED)."
+  "notice": "Public pages are turned off in Acme: only the people you invite can see it.",
+  "tell_user": "Public pages are turned off in Acme: only the people you invite can see it. To share it, invite them with Share on the page: https://acme.shareout.site/q3-report/"
 }
 ```
+
+**Tell the person** (`tell_user`): every successful publish carries one plain sentence for the person — who can see the page, its link and what to do next — in the request's language (`?lang=en|es`, else `Accept-Language`, else the person's own language, else the workspace's, else English). Say it as is.
 
 Tell the user the page is private and why; don't call the link public and don't re-publish to "fix" it.
 
@@ -109,7 +112,7 @@ Tell the user the page is private and why; don't call the link public and don't 
 | `entrypoint` | string | No | Default: `index.html`, else `index.md`, else `README.md` (a Markdown page with other files), else the only file's path when `files` has a single file (e.g. a lone `data.csv`). Must name a path in `files` |
 | `files` | FileEntry[] | Yes | Files to publish. Each `path` is relative with `/` between folders (`index.html`, `img/logo@2x.png`, `css/a+b.css`): no `..`, no leading `/`, no backslash, no empty or `.` segments (`a//b`, `./x`), no control characters, at most 512 characters. A bad path returns `400 INVALID_PATH` with a `hint` naming it |
 | `workspace_id` | string | No | Publish into this workspace (id from `GET /v1/workspaces`) so its members see it; the caller must be a member (else `403 FORBIDDEN`). Omit it on a first publish and the page lands in the caller's personal space; republishing the same `slug` keeps a workspace page in its workspace. Workspace pages answer with `deployment.subdomain_url` — the link to share |
-| `visibility` | string | No | Omitted → `public` when the instance and account allow it, otherwise `private` with `visibility_downgraded` (see above). `private` (owner + explicitly shared), `workspace` (all members of the artifact's workspace), `public` (anyone on the internet with the link; discoverable). (`unlisted` is a retired legacy alias, still accepted and treated as `public`.) |
+| `visibility` | string | No | Omitted on a **new** page → `private` (only the people you invite, as in the app); omitted on a **republish** → the page keeps who sees it now (a password or logins gate is kept only if you send it again). A new page is never reported as a downgrade; a republish is, when its page can no longer stay as open as it was. Send `workspace` or `public` to open it wider. `private` (owner + explicitly shared), `workspace` (all members of the artifact's workspace), `public` (anyone on the internet with the link; discoverable). (`unlisted` is a retired legacy alias, still accepted and treated as `public`.) |
 | `mobile_html` | string | No | Mobile-specific HTML |
 | `pwa` | PWAConfig | No | PWA configuration |
 | `access_policy` | object | No | Row-level access policy (per-viewer data filtering) |
@@ -271,7 +274,7 @@ files you will change (`GET /v1/artifacts/{id}/files?paths=styles.css`), then:
 - A page in a workspace takes new versions only from its members and people it's shared with to
   edit: anyone else gets `403 WORKSPACE_MEMBERSHIP_REQUIRED` (also on `POST /v1/publish`,
   `POST /v1/artifacts/{id}/versions/{no}/restore`, the editor's publish and the page assistant's).
-- Errors name the op: `422 EDIT_NO_MATCH` (`nearest`: the closest line), `422 EDIT_AMBIGUOUS` (`lines`
+- Errors name the op: `422 EDIT_NO_MATCH` (`nearest`: `{ line, text }`, the closest line; in a line over 200 characters, such as a one-line page, the closest stretch of it, cut with `…`), `422 EDIT_AMBIGUOUS` (`lines`
   of every match), `FILE_NOT_FOUND`, `FILE_EXISTS`, `NOT_TEXT`, `ENTRYPOINT_MISSING`; each has `op_index`.
 
 `base_version` is `newest_version` from `GET …/files?manifest=1` — read the files with `?version=` that number

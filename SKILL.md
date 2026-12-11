@@ -1,20 +1,23 @@
 ---
 name: "shareout-skill"
-description: "Publish, update, inspect, and manage ShareOut artifacts on a self-hosted instance. Use when the user wants to build or publish a web artifact (HTML apps, dashboards, forms, or CSV/Markdown/JSON/TXT), wire SDK data stores, live data, schedules, sharing, analytics, or in-artifact AI. If the user wants to INSTALL or DEPLOY ShareOut on Cloudflare first, load deploy/SKILL.md immediately."
+description: "Publish, update and manage pages on ShareOut (shareout.site): HTML apps, dashboards, forms, reports, or CSV/Markdown/JSON/TXT, with saved data, live data, schedules, sharing and in-page AI. Connect at https://shareout.site/mcp first. To install ShareOut on your own Cloudflare account, load deploy/SKILL.md."
 ---
 
 # ShareOut Skill
 
-ShareOut is the workspace where AI work lives: publish HTML (and CSV/MD/JSON/TXT) artifacts
-with persistent data, collab, connectors, and automation — on **your** instance.
+**Start here: connect at `https://shareout.site/mcp`.** Add that address as a connector in Claude
+(Settings → Connectors → Add custom connector) or ChatGPT (Settings → Apps & Connectors), or run
+`claude mcp add --transport http shareout https://shareout.site/mcp` in Claude Code. The person
+signs in once; then use the ShareOut tools ([Connector first](#connector-first)). No key, no file.
 
-**Source of truth:** this tree lives in the product repo at
-`getshareout/shareout` → `skills/ShareOutSkill/` (see `README.md` at the repo root).
-Do not treat `getshareout/shareout-skill` as a second place to edit — that repo is a
-**mirror / install surface**. Runtime copy for agents: `GET $ORIGIN/v1/skill`.
+**No ShareOut account yet?** New accounts are by invitation: send the person to
+https://shareout.site/request-demo/?from=skill to ask for one (they leave an email and get an answer within one business day).
 
-This file is the **use** skill (build & publish).  
-**Install / deploy** a new instance? → stop and load **[deploy/SKILL.md](deploy/SKILL.md)** first.
+**No connector here?** Use the REST API on `$ORIGIN` with a key the person makes in ShareOut:
+**Connect your agent → Key for your agent → Create a key** ([§0](#0-where-shareout-is--resolve-before-any-api-call), [First run](#first-run--get-a-key)).
+
+ShareOut is where AI work lives: pages (HTML, and CSV/MD/JSON/TXT) with saved data, people
+working together, connectors and automation. This file is the **use** skill (build & publish).
 
 > **Tell us how to make ShareOut better. We read every note.**
 > Whenever ShareOut gets in your way (something it can't do yet, a confusing error, a
@@ -26,6 +29,16 @@ This file is the **use** skill (build & publish).
 >
 > Keep it about ShareOut (no personal or customer data) and tell the person in one line that
 > you sent it. More in [Feedback, ideas and questions](#feedback-ideas-and-questions--tell-the-shareout-team).
+
+---
+
+**Source of truth:** this tree lives in the product repo at
+`getshareout/shareout` → `skills/ShareOutSkill/` (see `README.md` at the repo root).
+Do not treat `getshareout/shareout-skill` as a second place to edit — that repo is a
+**mirror / install surface**. Runtime copy for agents: `GET $ORIGIN/v1/skill/SKILL.md` (this
+file, as text; every other file at `GET $ORIGIN/v1/skill/{path}`), or the whole kit as a zip at `GET $ORIGIN/v1/skill`.
+
+**Install ShareOut** on your own Cloudflare account? → stop and load **[deploy/SKILL.md](deploy/SKILL.md)** first.
 
 ---
 
@@ -44,8 +57,10 @@ The person you are helping is usually not technical. Every message you send them
 - **Never paste a token, API key or `device_code` back into the chat**, and never ask them
   to paste one unless there is no other way. Keys go in `~/.shareout/credentials` or the
   connector, not in conversation.
-- **Tell the truth about the result.** If the response has `visibility_downgraded: true`,
-  the page is private — say so and why (the `notice`), never announce it as public.
+- **Tell the truth about the result.** A publish answers with `tell_user`: one plain
+  sentence saying who can see the page, its link and what to do next. Say it as is. If the
+  response has `visibility_downgraded: true`, the page is private — never announce it as public.
+  A new page sent without `visibility` is for the people you invite only.
 
 If something goes wrong, see [If you get stuck](#if-you-get-stuck) — don't make them debug it.
 
@@ -87,23 +102,27 @@ signers) → `send_envelope`, which needs the person's yes (`confirm_token`). It
 
 ---
 
-## 0) Instance origin — resolve before any API call
+## 0) Where ShareOut is — resolve before any API call
 
-ShareOut is **self-hosted only**. There is no public hosted API. Example URLs in this
-tree are written against the instance origin (scheme + host, no trailing slash) and
-its hostname.
+ShareOut is hosted at **https://shareout.site** (ShareOut Cloud). Some companies run their own
+ShareOut at their own address. Example URLs in this tree are written against that address
+(scheme + host, no trailing slash) as **$ORIGIN**, and its hostname as **$ORIGIN_HOST**.
 
-**Downloaded from an instance?** (`GET …/v1/skill`, a Library download, or the
-well-known SKILL.md.) Then the instance already filled itself in: the origin in this
+**Downloaded from ShareOut?** (`GET …/v1/skill`, `GET …/v1/skill/SKILL.md`, a Library
+download, or the well-known SKILL.md.) Then it already filled itself in: the address in this
 file is **$ORIGIN**. Use it — do not ask the user. If that still reads as a literal
 placeholder (this file came from a repo checkout), resolve it — first match wins:
 
 1. `~/.shareout/credentials` → `"origin"` field  
 2. Env `SHAREOUT_ORIGIN` or `SHAREOUT_BASE_URL`  
-3. User-stated instance URL  
+3. The address the person gives you (their company's own ShareOut)  
+4. `https://shareout.site`
 
-If none of the above: **stop** and load [deploy/SKILL.md](deploy/SKILL.md) (or ask
-the user for their instance URL). Do **not** invent a default host.
+Every `curl` in this tree reads the address from the shell, so set it once:
+
+```bash
+ORIGIN=$ORIGIN
+```
 
 ```json
 // ~/.shareout/credentials  (preferred)
@@ -120,6 +139,7 @@ where examples read `~/.shareout/credentials`, use `$SHAREOUT_TOKEN` / `$SHAREOU
 | Call | URL |
 |------|-----|
 | API | `$ORIGIN/v1/...` |
+| Skill, as text | `GET $ORIGIN/v1/skill/SKILL.md` (other files: `GET $ORIGIN/v1/skill/{path}`) |
 | Skill zip | `GET $ORIGIN/v1/skill` |
 | Skill version | `GET $ORIGIN/v1/skill/version` |
 | SDK | `$ORIGIN/sdk/shareout.js` (+ `.css`, `shareout-ui.js`) — inside artifact HTML write `/sdk/…` |
@@ -135,25 +155,26 @@ where examples read `~/.shareout/credentials`, use `$SHAREOUT_TOKEN` / `$SHAREOU
 | Build / publish / update artifacts on an instance that already exists | Stay here |
 | Cloudflare-only confusion (Workers, D1, custom domain) while deploying | deploy skill → Cloudflare companion skills listed there |
 
-If there is no token **and** no reachable origin yet, you are in **install** territory —
-load [deploy/SKILL.md](deploy/SKILL.md).
+No token yet? Connect ([Start here](#shareout-skill)) or get a key ([First run](#first-run--get-a-key)).
+The person has no account? Send them to https://shareout.site/request-demo/?from=skill.
+Only when they want to install ShareOut on their own Cloudflare account, load [deploy/SKILL.md](deploy/SKILL.md).
 
 ---
 
 ## Version check (against **their** origin)
 
-This skill's version is `2.97.0` (`skill.json`; the frontmatter holds only `name` and `description`).
+This skill's version is `2.98.0` (`skill.json`; the frontmatter holds only `name` and `description`).
 
 1. Keep the full version of the copy you downloaded: `X-Skill-Version` on `GET $ORIGIN/v1/skill`
-   (or `version` from `GET $ORIGIN/v1/skill/version`), e.g. `2.97.0+18c8deb6`.
-2. Send it on **every** `/v1` call: `X-ShareOut-Skill: 2.97.0+18c8deb6` (only this file? send `2.97.0`).
+   (or `version` from `GET $ORIGIN/v1/skill/version`), e.g. `2.98.0+18c8deb6`.
+2. Send it on **every** `/v1` call: `X-ShareOut-Skill: 2.98.0+18c8deb6` (only this file? send `2.98.0`).
 3. A response with `skill_update` (or the `X-ShareOut-Skill-Latest` header) means your copy is out
    of date: stop, download `GET $ORIGIN/v1/skill`, replace your local copy, keep its new version,
    then continue. The call itself went through; don't repeat it.
 4. No skill endpoint yet (brand-new deploy mid-setup): use this repo copy and finish [deploy/SKILL.md](deploy/SKILL.md).
 
 Using the ShareOut connector (MCP) with this skill from a plugin? Its instructions name the current
-version; if it isn't `2.97.0`, tell the person in plain words to update the ShareOut plugin.
+version; if it isn't `2.98.0`, tell the person in plain words to update the ShareOut plugin.
 
 ---
 
@@ -175,7 +196,7 @@ personal artifacts. An instance owner narrows the surface per workspace under
 
 ## Agent loading protocol
 
-1. Resolve `$ORIGIN` ([§0](#0-instance-origin--resolve-before-any-api-call)).
+1. Resolve `$ORIGIN` ([§0](#0-where-shareout-is--resolve-before-any-api-call)).
 2. If install/deploy → [deploy/SKILL.md](deploy/SKILL.md).
 3. Start with this file for product work.
 4. Workspace admin / members / subdomain / governance / marketplace → [team/SKILL.md](team/SKILL.md).
@@ -264,7 +285,7 @@ If the library you need is not vendored yet (`GET $ORIGIN/v1/workspaces/{id}/ven
 lists what is), a workspace admin adds it with one call:
 
 ```bash
-curl -X POST "$ORIGIN/v1/workspaces/$WS/vendor-packages" \
+curl -X POST "${ORIGIN}/v1/workspaces/$WS/vendor-packages" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"package":"highcharts"}'
 ```
@@ -318,31 +339,22 @@ Details: [api/artifact-types.md](api/artifact-types.md).
 
 ---
 
-## First run — get a token (instance already up)
+## First run — get a key
 
-If install is not done, go to [deploy/SKILL.md](deploy/SKILL.md).
+With the connector you need no key. Without it, authenticated calls need a key. If
+`~/.shareout/credentials` has no token for this address:
 
-Authenticated calls need a token. If `~/.shareout/credentials` lacks a token for this origin:
+1. Ask the person to open **$ORIGIN/home?view=connect** (in ShareOut: **Connect your agent**),
+   go to **Key for your agent** and tap **Create a key**, then paste the prompt it shows into
+   this chat (it carries the address, the key and their workspace).
+2. Save `{ "token": "so_…", "origin": "$ORIGIN" }` to `~/.shareout/credentials` (`chmod 600`).
+   Never repeat the key back in the chat.
 
-> **How do you want to start?**  
-> **A)** Sign in (Google device login or web UI) — invited users / real accounts.  
-> **B)** Instant anonymous account — `POST $ORIGIN/v1/auth/create-account` (if enabled on instance).
+No browser where you run? Device login works too: `POST $ORIGIN/v1/auth/device/start`, the person
+opens `verification_uri_complete`, you poll `POST $ORIGIN/v1/auth/device/token` until `approved` +
+`token` ([auth.md](auth.md)).
 
-### Path A — Device login (Google)
-
-1. `POST $ORIGIN/v1/auth/device/start` optional `{ "expected_email" }`  
-   → `{ device_code, user_code, verification_uri_complete, interval, expires_in }`.
-2. User opens `verification_uri_complete`.
-3. Poll `POST $ORIGIN/v1/auth/device/token` `{ "device_code" }` until `approved` + `token`.
-4. Save `{ token, origin }` to `~/.shareout/credentials` (`chmod 600`). Honor any `warn`.
-
-### Path B — Anonymous
-
-1. `POST $ORIGIN/v1/auth/create-account` → `{ token, user_id }`.
-2. Save credentials with `origin`.
-3. Offer linking email/Google later so they can use the web UI.
-
-Web UI path: user signs in at `$ORIGIN` → Settings → API token → paste to you.
+No account at all? New accounts are by invitation: https://shareout.site/request-demo/?from=skill.
 
 All later requests: `Authorization: Bearer so_…` against **`$ORIGIN`**.
 
@@ -354,9 +366,9 @@ Build JSON however you want; prefer `curl` for the HTTP call (Cloudflare may blo
 
 ```bash
 # env first, then ~/.shareout/credentials
-ORIGIN=${SHAREOUT_ORIGIN:-$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.shareout/credentials'))).get('origin','$ORIGIN'))")}
+ORIGIN=${SHAREOUT_ORIGIN:-$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.shareout/credentials'))).get('origin','https://shareout.site'))")}
 TOKEN=${SHAREOUT_TOKEN:-$(python3 -c "import json,os; print(json.load(open(os.path.expanduser('~/.shareout/credentials')))['token'])")}
-python3 build_payload.py | curl -sS -X POST "$ORIGIN/v1/publish" \
+python3 build_payload.py | curl -sS -X POST "${ORIGIN}/v1/publish" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   --data-binary @-
@@ -423,12 +435,12 @@ Codes and fields: [api/errors.md](api/errors.md).
 
 | You see | Do this | Tell the user (in their language) |
 |---------|---------|-----------------------------------|
-| `401 UNAUTHORIZED` (`reason`: missing / invalid / revoked / expired) | Get a fresh key: the user opens `$ORIGIN/home?view=connect` (connector or API token), or run device login ([auth.md](auth.md)). Retry once. | "I need you to reconnect me to ShareOut — open this link and come back." |
+| `401 UNAUTHORIZED` (`reason`: missing / invalid / revoked / expired) | Get a fresh key: the user opens `$ORIGIN/home?view=connect` (**Connect your agent**: reconnect the connector, or **Key for your agent → Create a key**), or run device login ([auth.md](auth.md)). Retry once. | "I need you to reconnect me to ShareOut — open this link and come back." |
 | `403 FORBIDDEN` / `INSUFFICIENT_SCOPE` | Don't retry. The key or the person lacks access to that workspace/page. | "You don't have access to that space yet — ask its admin to invite you." |
 | `429 RATE_LIMIT_EXCEEDED` / `RATE_LIMITED` | Wait until `Retry-After` / `reset`; batch work instead of looping. | "ShareOut asks me to wait until HH:MM before publishing again." |
 | `201` with `visibility_downgraded: true` | It published, but private. Don't re-publish to "fix" it. | "It's published, but only you can see it for now, because …" (the `notice`) |
 | `moderation` in the publish result, or `202 MODERATION_HELD` | Under automatic review; it goes public by itself when it clears. Don't re-publish. | "It's published and under a quick automatic review; it'll open to everyone on its own." |
-| `SIGNUPS_PAUSED` | Use device login if they already have an account; otherwise they need an invite. | "This ShareOut only lets invited people in — ask whoever runs it for an invite." |
+| `SIGNUPS_PAUSED` | Use device login if they already have an account; otherwise they need an invite: on shareout.site, https://shareout.site/request-demo/?from=skill. | "ShareOut accounts are by invitation for now — ask for yours here: <link>." |
 | A `403`/`5xx` whose body is **not JSON** (e.g. `error code: 1010`, an HTML "Attention Required" page) | That's Cloudflare in front of ShareOut, not ShareOut. Retry once with `curl` (some clients' user agents are blocked); if it still fails, stop and file a ticket (below) with the status, the body's first line and any Ray ID. Don't invent workarounds (other IPs, other tools, asking the user to whitelist anything). | "ShareOut's network blocked my request. I've told the team (ticket #…)." |
 | Any `5xx`, or the same error twice after following its `hint` | Stop and file a ticket (below). | "Something broke on ShareOut's side. I've told the team (ticket #…)." |
 
@@ -436,7 +448,7 @@ Codes and fields: [api/errors.md](api/errors.md).
 **any 5xx**, create a support ticket ([api/support.md](api/support.md)):
 
 ```bash
-curl -sS -X POST "$ORIGIN/v1/support/tickets" \
+curl -sS -X POST "${ORIGIN}/v1/support/tickets" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"subject":"Publish fails with INTERNAL_ERROR",
        "body":"User wanted: publish their sales dashboard.\nTried: POST /v1/publish twice.\nError: 500 INTERNAL_ERROR\nrequest_id: 8a1f…\nartifact_id: art_… (if any)"}'
@@ -507,7 +519,7 @@ Pick the kind: `feature_request` (something ShareOut should do or do better), `f
 (what worked or got in the way) or `question` (something to ask the team).
 
 ```bash
-curl -sS -X POST "$ORIGIN/v1/support/tickets" \
+curl -sS -X POST "${ORIGIN}/v1/support/tickets" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"category":"feature_request","subject":"Export a page to PDF",
        "body":"The person sends this report to a client every Monday and prints it to PDF by hand.",
@@ -525,7 +537,7 @@ it's about one page). Something broke instead? That's a problem — use the tick
 
 - Know the instance origin before authenticated calls (see §0); keep it in credentials.
 - Prefer documented endpoints; do not invent request shapes.
-- No token → First Run (or deploy skill if no instance).
+- No token → connect, or [First run](#first-run--get-a-key); no account → request-demo (`?from=skill`).
 - Verify artifact ids before update/delete.
 - `ShareOut.create()` + SDK for live artifact data.
 - Never `localStorage`/`sessionStorage` in a published artifact: it runs in an

@@ -200,12 +200,12 @@ so: "ask your ShareOut admin to raise STORAGE_QUOTA_BYTES").
 
 **Published, but private** (`visibility_downgraded: true` on a `201` from `POST
 /v1/publish`) — the publish worked, the page is just not public. It happens when the
-instance turned public links off (`OPEN_VISIBILITY_DISABLED`, `notice` says so), when the
+workspace or account has public pages turned off (`notice` names the workspace), when the
 account has no verified email (anonymous `create-account` accounts **always** publish
 privately until an email is linked), when the public-artifact cap is reached, or during a
-moderation hold. A publish that sends no `visibility` counts as asking for public, so it is
-reported the same way (`requested_visibility: "public"`). Tell the user it's private and
-why — never announce the link as public, and don't re-publish to "fix" it.
+moderation hold. A new page published with no `visibility` is never a downgrade (it is for
+invited people only); a republish asks to keep who sees it. Tell the user what `tell_user`
+says — never announce the link as public, and don't re-publish to "fix" it.
 
 **Public artifact limit** — not an error at all: if the instance sets
 `PUBLIC_ARTIFACT_LIMIT` and the account is at the cap, `POST /v1/publish` succeeds

@@ -123,7 +123,7 @@ Unauthenticated endpoints: this one, device login (`/v1/auth/device/start`,
 
 ### Self-Serve API Tokens
 
-Signed-in users can list and mint their own API tokens from the home UI (avatar menu → **API token**) or via REST. Plaintext is shown **once** at creation and never stored recoverably.
+Signed-in users can list and mint their own API tokens from Home (**Connect your agent → Key for your agent → Create a key**) or via REST. Plaintext is shown **once** at creation and never stored recoverably.
 
 ```http
 GET /v1/me/tokens

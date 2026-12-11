@@ -373,7 +373,7 @@ set via dashboard Variables if wrong.
 
 ### 4. Mint API token
 
-In-product: avatar / Settings → API token → copy `so_…` once.
+In-product: **Connect your agent → Key for your agent → Create a key** → copy `so_…` once.
 
 Or after session exists, use self-serve API (see product skill [../auth.md](../auth.md)).
 
