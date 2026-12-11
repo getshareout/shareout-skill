@@ -97,7 +97,7 @@ When `moderation.status === "pending"`, tell the user their page is **under an a
 }
 ```
 
-**Tell the person** (`tell_user`): every successful publish carries one plain sentence for the person — who can see the page, its link and what to do next — in the request's language (`?lang=en|es`, else `Accept-Language`, else the person's own language, else the workspace's, else English). Say it as is.
+**Tell the person** (`tell_user`): every successful publish carries one plain sentence for the person — who can see the page, its link and what to do next — in the request's language (`?lang=en|es`, else `Accept-Language`, else the person's own language, else the workspace's, else Spanish). MCP `publish_artifact` / `update_artifact` pass the MCP request's `Accept-Language` on. Say it as is.
 
 Tell the user the page is private and why; don't call the link public and don't re-publish to "fix" it.
 
