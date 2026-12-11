@@ -77,11 +77,13 @@ For a user who **already has a ShareOut account** — most importantly one **inv
 - Because Google verifies the email, `upsertUser` adopts the existing account for that email (the invited user's), rather than creating a duplicate.
 - **`expected_email`** (optional, sent to `device/start`): the email the user expects to sign in as — e.g. the address they were invited under. It is passed to Google as `login_hint` so the correct account is **pre-selected** (prevents wrong-account picks), and it drives the mismatch warn.
 - **`warn`** in the approved response fires only when `expected_email` was set *and* the user signed in as a different email. It is precise — a plain new signup with no `expected_email` never warns. On `warn`, confirm with the user before saving the token; offer to restart with the right account.
+- **`client_name`** (optional, sent to `device/start`): your agent's name (e.g. `"Claude Code"`). The approval page shows it with the workspaces the token reaches, so the person knows who asks and where. Latin letters (accents ok), digits and common punctuation, cut to 60 chars; any other name, or one that looks like ShareOut, is dropped.
+- The person can **approve or decline** (No, thanks). Declined → the next poll is `access_denied` and the code is gone; ask if they want to try again before starting a new login.
 - **Copy-paste fallback:** the browser success page shows the token, so a user can paste it manually when the CLI cannot poll.
 
 ### `POST /v1/auth/device/start`
 
-No auth. Optional body `{ "expected_email" }`. → `201 { device_code, user_code, verification_uri, verification_uri_complete, interval, expires_in }`.
+No auth. Optional body `{ "expected_email", "client_name" }`. → `201 { device_code, user_code, verification_uri, verification_uri_complete, interval, expires_in }`.
 
 ### `POST /v1/auth/device/token`
 

@@ -350,9 +350,10 @@ With the connector you need no key. Without it, authenticated calls need a key. 
 2. Save `{ "token": "so_…", "origin": "$ORIGIN" }` to `~/.shareout/credentials` (`chmod 600`).
    Never repeat the key back in the chat.
 
-No browser where you run? Device login works too: `POST $ORIGIN/v1/auth/device/start`, the person
-opens `verification_uri_complete`, you poll `POST $ORIGIN/v1/auth/device/token` until `approved` +
-`token` ([auth.md](auth.md)).
+No browser where you run? Device login works too: `POST $ORIGIN/v1/auth/device/start` (send
+`client_name`, your agent's name: the approval page shows it), the person opens
+`verification_uri_complete`, you poll `POST $ORIGIN/v1/auth/device/token` until `approved` +
+`token`, or `access_denied` if they tapped No, thanks ([auth.md](auth.md)).
 
 No account at all? New accounts are by invitation: https://shareout.site/request-demo/?from=skill.
 
