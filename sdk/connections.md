@@ -142,7 +142,7 @@ data comes from and how to rebuild it — viewers see it in the page's **Data** 
 
 ## Related
 
-- [datasets.md](datasets.md) — read materialized extracts (direct-from-R2)
+- [datasets.md](datasets.md) — read materialized extracts
 - [table.md](table.md) — query materialized rows server-side
 - [../patterns/data-provenance.md](../patterns/data-provenance.md) — show viewers where data comes from
 - [../integrations/overview.md](../integrations/overview.md) — Data Platform sources

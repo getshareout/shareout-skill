@@ -9,34 +9,34 @@ model, like a Tableau extract or Power BI import. For live, mutable, per-row dat
 ## Methods
 
 ```typescript
-get<T>(): Promise<T[]>                                   // ALL rows — whole extract direct-from-R2, parsed for you; [] if the dataset doesn't exist yet
+get<T>(): Promise<T[]>                                   // ALL rows — the whole extract, parsed for you; [] if the dataset doesn't exist yet
 page<T>(opts?: { offset?: number; limit?: number }): Promise<DatasetPage<T>>  // Worker-paginated slice
 metadata(): Promise<DatasetMetadata>                     // rowCount, columns, version, size, updatedAt
-downloadUrl(): Promise<string>                           // short-lived DIRECT-from-R2 URL (raw bytes)
-stream(): Promise<ReadableStream<Uint8Array>>            // Worker-proxied stream (fallback)
+downloadUrl(): Promise<string>                           // short-lived direct-from-R2 URL, for a download link
+stream(): Promise<ReadableStream<Uint8Array>>            // raw bytes, for your own parser
 list(): Promise<DatasetSummary[]>
 ```
 
-## Egress: read the extract directly from R2
+## Read the whole extract, filter in the browser
 
-`get()` loads the **entire** dataset and parses it for you. Under the hood it reads the
-bytes **directly from R2** (they bypass the Worker), then parses JSON/CSV in the browser —
-the "load the extract once, filter client-side" model. It falls back to the Worker stream
-automatically when direct R2 serving isn't configured or the direct fetch is blocked.
-Datasets are private to the artifact; auth is enforced before the URL is signed.
+`get()` loads the **entire** dataset and parses the JSON/CSV in the browser — the "load the
+extract once, filter client-side" model. A published page runs sandboxed, so it reads the
+bytes through ShareOut with the viewer's own access. Every `get()` asks again, so a new sync
+or upload shows on the next load. A read that fails throws: catch it and tell the viewer
+(don't leave "Loading…" on screen).
 
 ```javascript
-// get() returns every row, read direct-from-R2 and parsed for you
+// get() returns every row, parsed for you
 const rows = await sdk.dataset('shipments').get();
-const late = rows.filter(r => r.status === 'delayed');   // client-side, no Worker, no source hit
+const late = rows.filter(r => r.status === 'delayed');   // client-side, no source hit
 ```
 
-Use `downloadUrl()` when you want the raw URL/bytes yourself (hand a CSV to a download
-link or your own streaming parser); use `page()` for server-side slicing of a very large
+Use `downloadUrl()` for a download link (the page itself can't `fetch` that URL) and
+`stream()` for your own parser; use `page()` for server-side slicing of a very large
 dataset without pulling the whole extract into the browser.
 
 ```javascript
-const url = await sdk.dataset('shipments').downloadUrl();          // raw direct-from-R2 URL
+const url = await sdk.dataset('shipments').downloadUrl();          // for an <a download> link
 const firstHundred = await sdk.dataset('shipments').page({ offset: 0, limit: 100 });
 ```
 

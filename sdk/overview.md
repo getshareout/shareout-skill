@@ -111,7 +111,7 @@ try {
 | `sdk.realtime(docId)` | [realtime.md](realtime.md) | Y.js collaboration (Tier 3) |
 | `sdk.blobs` | [blobs.md](blobs.md) | Per-artifact file storage (direct-from-R2) |
 | `sdk.files` | [files.md](files.md) | Workspace asset URLs (`dlv_*`, cross-artifact embed) |
-| `sdk.dataset(name)` | [datasets.md](datasets.md) | Bulk read-only data extracts (direct-from-R2) |
+| `sdk.dataset(name)` | [datasets.md](datasets.md) | Bulk read-only data extracts |
 | `sdk.connection(name)` | [connections.md](connections.md) | Query external sources + materialize extracts |
 | `sdk.mcp` | [mcp.md](mcp.md) | Call the viewer's own account on a remote MCP server (members-only pages) |
 | `sdk.lib(name)` | [libraries.md](libraries.md) | Import a private versioned JS module (workspace library, Teams) |
