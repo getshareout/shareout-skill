@@ -473,7 +473,7 @@ delete(id: string): boolean
 
 ### dataSources.refresh()
 
-Manually refresh a data source.
+Manually refresh a data source. `api` and `sql` sources run only when this page's code added them with `add()` (or changed them with `update()`) since the page opened.
 
 ```typescript
 refresh(id: string): Promise<void>

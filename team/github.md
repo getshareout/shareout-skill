@@ -60,7 +60,7 @@ envelope; GitHub-specific `code`s carry a `hint`.
 | `POST /v1/workspaces/{id}/github/installations` | admin | `{installation_id}`; `403 GITHUB_INSTALLATION_NOT_YOURS` if their GitHub can't access it |
 | `DELETE /v1/workspaces/{id}/github/installations/{installation_id}` | admin | Disconnect; its repos leave the workspace |
 | `GET /v1/workspaces/{id}/github/installations/{installation_id}/repos` | admin | Repos the admin can see, with `isTeamRepo`, `usedByAnotherWorkspace` |
-| `PUT /v1/workspaces/{id}/github/team-repo` | admin | `{installation_id, repo_id}` → readers check; `422 GITHUB_REPO_PUBLIC`, `409 GITHUB_REPO_IN_OTHER_WORKSPACE`, `404 GITHUB_REPO_NOT_VISIBLE` |
+| `PUT /v1/workspaces/{id}/github/team-repo` | admin | `{installation_id, repo_id}` → readers check; `422 GITHUB_REPO_PUBLIC`, `409 GITHUB_REPO_IN_OTHER_WORKSPACE`, `404 GITHUB_REPO_NOT_VISIBLE`, `403 GITHUB_REPO_NOT_ADMIN` (needs admin or maintain on the repo) |
 | `DELETE /v1/workspaces/{id}/github/team-repo` | admin | Stop using it |
 | `GET /v1/workspaces/{id}/github/repos/{repoRowId}/readers[?refresh=1]` | admin | Stored check, or ask GitHub again |
 | `POST /v1/workspaces/{id}/github/repos/{repoRowId}/exceptions` | admin | `{login, reason}` |
