@@ -235,6 +235,9 @@ Rules:
 - Anyone who signs in with an email in `allowed_domains` auto-joins as `member`, so public
   mail providers (gmail.com, outlook.com, …) are refused with `400 PUBLIC_EMAIL_DOMAIN` —
   put individual addresses in `allowed_emails` instead.
+- A newly added domain must be your own email's domain or the workspace owner's; any other
+  returns `403 DOMAIN_NOT_VERIFIED`.
+- Someone removed from the workspace does not auto-join again; invite them to bring them back.
 
 ## Subdomain
 
