@@ -239,6 +239,10 @@ If `whoami` fails or they have no account → [Path 0](#path-0--no-cloudflare-ac
 
 ### A2. Deploy (from `shareout-app/`)
 
+Before the first deploy, pin who may claim first admin: under `[vars]` in `wrangler.toml` add
+`SETUP_ADMIN_EMAIL = "<the operator's email>"` (ask for it). Without it, whoever reaches the
+new URL first and registers becomes the instance admin.
+
 ```bash
 npm run deploy
 # provision:cf → D1/R2/KV + SESSION_SECRET + SHAREOUT_BASE_URL → migrations → wrangler deploy
@@ -266,13 +270,16 @@ Workers Builds will fail or ship a broken Worker unless settings match this:
    Its target must be the **`shareout-app`** folder (`…/tree/main/shareout-app`). A repo-root
    deploy often errors with *Could not detect a directory containing static files*.
 
-2. In build settings (verify every line — defaults are wrong):
+2. Before the first build, add the variable `SETUP_ADMIN_EMAIL` = the operator's email (the
+   button's variables, else the Worker's **Settings → Variables**), so only that email can claim
+   first admin at `/setup`.
+3. In build settings (verify every line — defaults are wrong):
    - **Git branch:** the branch you intend (dashboard often defaults to `main`)
    - **Root directory:** `shareout-app` **or** `/` if using the monorepo root `npm run deploy`
    - **Deploy command:** `npm run deploy` — **not** `npx wrangler deploy`
-3. Human completes Cloudflare OAuth and Workers Paid if needed.
-4. Note the workers.dev URL → that is provisional `ORIGIN`.
-5. Agent continues from [Post-deploy](#post-deploy-always).
+4. Human completes Cloudflare OAuth and Workers Paid if needed.
+5. Note the workers.dev URL → that is provisional `ORIGIN`.
+6. Agent continues from [Post-deploy](#post-deploy-always).
 
 If the build already ran with bare `wrangler deploy`, do not keep poking the dashboard —
 get the code locally ([A0](#a0-get-the-code)), `npm run deploy` once from `shareout-app/`, then
@@ -370,7 +377,8 @@ set via dashboard Variables if wrong.
    ```
 
    It returns `404` once any user exists, so it cannot be used twice.
-4. Optional: set `SETUP_ADMIN_EMAIL` so only that email can claim first admin.
+4. `SETUP_ADMIN_EMAIL` (set before the deploy: A2, or B step 2) means only that email can claim
+   first admin. Not set? Claim `/setup` right after the deploy, before sharing the URL.
 
 ### 4. Mint API token
 
@@ -390,14 +398,17 @@ npm run smoke:hello
 ### 6. Persist agent credentials
 
 ```bash
-mkdir -p ~/.shareout
-cat > ~/.shareout/credentials <<EOF
+(
+  umask 077   # the folder and the file are private from the moment they exist
+  mkdir -p ~/.shareout && chmod 700 ~/.shareout
+  cat > ~/.shareout/credentials <<EOF
 {
   "token": "$SHAREOUT_TOKEN",
   "origin": "$SHAREOUT_ORIGIN"
 }
 EOF
-chmod 600 ~/.shareout/credentials
+  chmod 600 ~/.shareout/credentials
+)
 ```
 
 ### 7. Point agents at this instance
