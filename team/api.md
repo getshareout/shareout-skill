@@ -559,7 +559,7 @@ Workspace admins can manage jobs/crew triggers across artifacts:
 | `GET` | `/v1/workspaces/{id}/automations` | List crew triggers. Each row has `last_run_status` (its latest finished run on the page) and `failing` (on, crew active, that run not `done`), the rule behind the Automations badge. |
 | `GET` | `/v1/workspaces/{id}/automations/{triggerId}/runs` | Run history. |
 | `POST` | `/v1/workspaces/{id}/automations/{triggerId}/run` | Dispatch now. |
-| `PATCH` | `/v1/workspaces/{id}/automations/{triggerId}` | Any of `enabled`, `cron` (the trigger) and `name` (1–120 chars), `instructions` (1–20000), `model` (a crew model id), `maxIterations`, `runBudgetMicroUsd` (the task; caps bounded as on `PATCH /crew`). Only sent fields change; a bad `cron` saves nothing. `400 INVALID_REQUEST` on a bad field. Admin+. |
+| `PATCH` | `/v1/workspaces/{id}/automations/{triggerId}` | Any of `enabled`, `cron` (the trigger) and `name` (1–120 chars), `instructions` (1–20000), `model` (a crew model id), `maxIterations`, `runBudgetMicroUsd` (the task; caps bounded as on `PATCH /crew`) and `flow` (what it reads, does and delivers — [below](#an-agents-flow); `null` = ShareOut writes it again). Only sent fields change; a bad `cron` saves nothing. `400 INVALID_REQUEST` on a bad field (`param` names it, e.g. `flow.steps[0].verb`). Admin+. Changed instructions: send their new `flow` too. |
 | `DELETE` | `/v1/workspaces/{id}/automations/{triggerId}` | Delete trigger. |
 
 Job payloads are documented in [../api/jobs.md](../api/jobs.md).
@@ -594,12 +594,40 @@ see (trimmed: no steps, model, tokens, cost or summary) and `GET …/runs?status
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/v1/workspaces/{id}/agents?tz=` | → `{ agents, can_edit, truncated }`, needs-you first. Each: `name`, `does`, `when` (`type` `cron`/`event`/`condition`, `cron`, `event`, `next_at` — the scheduler runs on the hour), `paused`, `state` (`needs-you`, `working`, `failed`, `done` — ended well today in `tz`, an IANA zone, default UTC — or `sleeping`), `waiting`, `started_at`, `last` (`at`, `ok`), `delivers` (`via`, `page`, `page_hidden`), `mine`, `by`, `favorite` (your own star). |
-| `GET` | `/v1/workspaces/{id}/agents/{kind:id}?tz=` | One agent and its last 10 runs (`status` `working`/`done`/`failed`; alerts' `outcome` `checked`/`told`; owners/admins also `note`, `cost_micro_usd`) → `{ agent, runs, can_edit, usage? }`. Owners and admins, for an AI task only: each run has `usage` `{ input_tokens, output_tokens, cost_usd, byo? }` (summed from that run's own model calls; absent when it made none) and `usage` carries the totals `{ all, month, month_start }` (month = UTC). `cost_usd` is what the workspace pays (cost × its AI markup); calls on the workspace's own key count in tokens, not money (`cost_usd: null`, `byo: true`). Members, sends and alerts get no usage. |
+| `GET` | `/v1/workspaces/{id}/agents/{kind:id}?tz=` | One agent and its last 10 runs (`status` `working`/`done`/`failed`; alerts' `outcome` `checked`/`told`; owners/admins also `note`, `cost_micro_usd`) → `{ agent, runs, can_edit, works_with, usage? }`. `works_with` says what the agent works with, from what ShareOut already knows (the Agents page uses it until an AI task has its own outline, and lays `touched` over that outline): `tools` (an AI task's enabled tool names, e.g. `table_query`, `email_send`; `[]` for sends and alerts), `touched` (what its last 10 runs used: `{ kind: page|table|connection|file, name }`, at most 12, named only when the caller may see that name — the same rule as a run's steps) and `touched_more` (how many more it used, unnamed), and `access` — who opens the page it delivers: `{ visibility: private|workspace|public }`, plus `people`, `groups`, `guests` counts for owners and admins; `null` when the caller can't open that page. Owners and admins, for an AI task only: each run has `usage` `{ input_tokens, output_tokens, cost_usd, byo? }` (summed from that run's own model calls; absent when it made none) and `usage` carries the totals `{ all, month, month_start }` (month = UTC). `cost_usd` is what the workspace pays (cost × its AI markup); calls on the workspace's own key count in tokens, not money (`cost_usd: null`, `byo: true`). Members, sends and alerts get no usage. An AI task also has `flow` ([below](#an-agents-flow)), `null` until one exists. |
 | `PUT` · `DELETE` | `/v1/workspaces/{id}/agents/{kind:id}/favorite` | Star or unstar an agent for yourself (the Agents page's Favorites chip; private, safe to repeat) → `{ favorite }`. `PUT`: any member who can see the agent (`404` otherwise); `DELETE`: any member. Not for agent tokens. |
 | `GET` | `/v1/workspaces/{id}/agents?tz=&today=1` | Home's "Your team today": adds `today.approvals` — what waits for an OK (`id`, `agent_id`, `agent`, `action` one of `email`/`notify`/`table`/`comment`/`task`/`send`/`refresh`/`other`, `at`, `can_decide`, `waiting_on`: the owner's name for someone who can't decide and may see people) — and `today.delivered` (pages a run finished today that the caller can open: `page`, `agent_id`, `agent`, `at`). Never what the action was given. |
+| `GET` | `/v1/workspaces/{id}/agents/new` | What **New agent** offers: `{ people, groups, slack, timezone: "UTC", blocked, blocked_reason? }` — this workspace's members (`id`, `name`, `email`), groups (`id`, `name`, `members`) and Slack connection; `blocked` `off` (AI tasks turned off) or `plan` (the plan has no agents). Owners/admins (`403` members, `404` outside). |
+| `POST` | `/v1/workspaces/{id}/agents` | **New agent**: `{ name (≤60), task (≤2000, the person's words), lang? "en"\|"es", schedule: { hour 0–23 UTC, days? [0–6] }, recipients: { people?: [member id], groups?: [group id], channel?: { connection, id, name } }, flow? }` — at least one recipient, all of this workspace. Makes the private page it delivers to (its recipients can open it), the AI task and its on-the-hour schedule at once (all or nothing) → `201 { agent: { id: "crew:…", name }, page, schedule: { cron, timezone, next_run_at } }`; open it at `/home#l/agents/{agent.id}`. Send `flow` ([below](#an-agents-flow)); without it ShareOut writes one. `400 VALIDATION_ERROR` + `param`; `403 FEATURE_DISABLED` / `PLAN_LIMIT`; rate-limited like publishing. Owners/admins. |
 | `POST` | `/v1/workspaces/{id}/agents/approvals/{approvalId}/approve` · `…/reject` | Decide an ask. The agent's owner or any workspace owner/admin (`403` otherwise; `404` outside this workspace; `409` already decided). Approving runs the action as the agent's owner → `{ status }`; the decision and the Activity log record who decided. With an API token, approving answers `409 NEEDS_TAP` with the person's one-tap link in `redirect_url` (they tap it, signed in); rejecting works. Ask the person first. |
 | `GET` | `/v1/workspaces/{id}/agent-ideas` | The Agents page's "Ideas for your team": up to five ideas for new agents, best first → `{ ideas, blocked }`. Each: `id`, `rank`, `title`, `why`, `trigger` (`kind` `cron`, `words`, `value`), `delivers`, `draft` (the body of `POST …/agents` without `recipients`; `schedule.hour` is on the team's clock — convert to UTC), `status`, `week_key`. Made every Monday from the last 7 days, and once on a workspace's first visit; the AI budget applies. Owners/admins only (`403` members, `404` outside). |
 | `POST` | `/v1/workspaces/{id}/agent-ideas/{ideaId}/dismiss` · `…/created` | Answer an idea: `dismiss` (never proposed again) or `created` with `{ "agent_id": "crew:…" }` after creating it — an agent of this workspace. → `{ status }`; `404` not this workspace's, `409` already answered. Owners/admins; not for agent tokens. |
+
+### An agent's flow
+
+What an AI task reads, does and delivers, drawn on its page in Agents so people understand it at a
+glance. **Always send it** when you create an agent or change its instructions (`POST …/agents`,
+`PATCH …/automations/{triggerId}`, `POST|PATCH /v1/data/{id}/crew/define`), naming the real pages,
+tables, data sources, teams and channels:
+
+```json
+{ "sources": [{ "kind": "table", "label": "Open orders", "ref": "orders" }],
+  "steps":   [{ "verb": "read" }, { "verb": "verify", "label": "Orders late by more than two days" }],
+  "outputs": [{ "kind": "email", "label": "Logistics" }, { "kind": "page_update", "label": "Late orders" }] }
+```
+
+- `sources[].kind`: `page`, `table`, `file`, `folder`, `connection`, `knowledge`, `web`, `email_in`, `people`.
+- `steps[].verb`: `investigate`, `search`, `read`, `analyze`, `compare`, `verify`, `summarize`, `write`, `decide`, `notify` (in order).
+- `outputs[].kind`: `page_update`, `rows`, `file`, `email`, `slack`, `message`, `task`, `comment`, `alert`.
+- At most 8 items a list; `steps` and `outputs` need one each. Labels 1–80 characters, plain words, no email
+  addresses (sources and outputs need one; a step's is optional). `ref` (optional): an id or name it points at,
+  no spaces. Anything else is `400` with `param` naming the field.
+
+A flow you send is kept as yours (`by: "author"`) until you send another. Without one — or after
+`flow: null` — ShareOut writes it with a small model from the instructions, the tools and the page name
+(`by: "ai"`), after the answer (the first read may say `flow: null`) and again when the instructions
+change; it counts toward the workspace's AI budget (`agent_flow` in the AI report). Owners and admins
+read the labels; other members only the kinds and verbs.
 
 ## Admin Artifact Governance
 

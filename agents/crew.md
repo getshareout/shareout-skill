@@ -104,7 +104,7 @@ page) only pauses it (`enabled: false`), runs or deletes it. Responses use the d
 
 | Method | Path | Notes |
 |--------|------|-------|
-| GET | `/v1/data/{id}/crew` | `{ crew, grants[] }`; `404` if none defined. A paused crew's `crew.paused_reason` says why it can't run now: `owner_left`, `owner_external` or `page_moved` (null when nothing stops it) |
+| GET | `/v1/data/{id}/crew` | `{ crew, grants[] }`; `404` if none defined. A paused crew's `crew.paused_reason` says why it can't run now: `owner_left`, `owner_external` or `page_moved` (null when nothing stops it). `crew.flow`: what it reads, does and delivers (below), or null |
 | DELETE | `/v1/data/{id}/crew` | Delete the crew and its grants, triggers, runs and approvals (`404` if none) |
 | POST | `/v1/data/{id}/crew/define` | Create or replace the crew (upsert). Body below. Grants are rewritten from `tools` |
 | PATCH | `/v1/data/{id}/crew` | Update only the fields sent (same body as define); grants kept unless `tools` is sent. `404` if none defined. `{ "status": "active" }` turns a paused crew back on in the page's workspace now, as the page's owner now (`409 AI_TASK_OWNER_NOT_MEMBER` while that owner isn't a full member there). SDK: `sdk.crew.update({...})` |
@@ -133,9 +133,26 @@ page) only pauses it (`enabled: false`), runs or deletes it. Responses use the d
     "write": ["json_set", "notify_send"],
     "approval": { "json_set": "never" },   // never | always | whenPublic
     "limits": { "connection_query": { "maxRows": 500, "maxCalls": 5 } }   // maxRows/maxCalls/maxBytes/maxResults
+  },
+  "flow": {                           // always send it: what it reads, does and delivers (below); null = ShareOut writes it
+    "sources": [{ "kind": "page", "label": "Sales snapshot" }],
+    "steps":   [{ "verb": "read" }, { "verb": "summarize", "label": "Three lines" }],
+    "outputs": [{ "kind": "page_update", "label": "Summary" }, { "kind": "slack", "label": "#sales" }]
   }
 }
 ```
+
+**`flow` — always send it.** The Agents page draws it so people understand the task at a glance
+(what it reads → what it does → what it delivers). Fixed lists: `sources[].kind` `page` `table` `file`
+`folder` `connection` `knowledge` `web` `email_in` `people`; `steps[].verb` `investigate` `search` `read`
+`analyze` `compare` `verify` `summarize` `write` `decide` `notify`; `outputs[].kind` `page_update` `rows`
+`file` `email` `slack` `message` `task` `comment` `alert`. Up to 8 items a list, at least one step and one
+output; labels 1–80 characters, plain words naming the real page, table, source, team or channel, never an
+email address; optional `ref` (an id or name, no spaces). Anything else is `400` with `param` (e.g.
+`flow.outputs[0].kind`). Yours stays until you send another; without one, ShareOut writes it in the
+background from the instructions with a small model (`by: "ai"`, on the workspace AI budget) and again
+when the instructions change — so when you change `instructions`, send the new `flow` with them.
+Details: [team/api.md](../team/api.md#an-agents-flow).
 
 Tool names — read: `table_query`, `table_schema`, `json_get`, `file_list`, `file_read`,
 `web_search`, `connection_query`, `action_item_list`, `workspace_artifacts` (list the workspace's artifacts the owner can open), `workspace_data_read` (read a JSON key or table of another artifact in the same workspace, in-process), `knowledge_search` (cited passages from workspace Knowledge, as the crew owner). Write: `json_set`, `table_insert`,
