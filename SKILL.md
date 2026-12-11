@@ -163,18 +163,18 @@ Only when they want to install ShareOut on their own Cloudflare account, load [d
 
 ## Version check (against **their** origin)
 
-This skill's version is `2.99.0` (`skill.json`; the frontmatter holds only `name` and `description`).
+This skill's version is `2.100.0` (`skill.json`; the frontmatter holds only `name` and `description`).
 
 1. Keep the full version of the copy you downloaded: `X-Skill-Version` on `GET $ORIGIN/v1/skill`
-   (or `version` from `GET $ORIGIN/v1/skill/version`), e.g. `2.99.0+18c8deb6`.
-2. Send it on **every** `/v1` call: `X-ShareOut-Skill: 2.99.0+18c8deb6` (only this file? send `2.99.0`).
+   (or `version` from `GET $ORIGIN/v1/skill/version`), e.g. `2.100.0+18c8deb6`.
+2. Send it on **every** `/v1` call: `X-ShareOut-Skill: 2.100.0+18c8deb6` (only this file? send `2.100.0`).
 3. A response with `skill_update` (or the `X-ShareOut-Skill-Latest` header) means your copy is out
    of date: stop, download `GET $ORIGIN/v1/skill`, replace your local copy, keep its new version,
    then continue. The call itself went through; don't repeat it.
 4. No skill endpoint yet (brand-new deploy mid-setup): use this repo copy and finish [deploy/SKILL.md](deploy/SKILL.md).
 
 Using the ShareOut connector (MCP) with this skill from a plugin? Its instructions name the current
-version; if it isn't `2.99.0`, tell the person in plain words to update the ShareOut plugin.
+version; if it isn't `2.100.0`, tell the person in plain words to update the ShareOut plugin.
 
 ---
 
@@ -296,6 +296,21 @@ Details and the instance-wide knobs (`VENDOR_PACKAGES_EXTRA`, `VENDOR_ALLOW_ANY`
 
 ---
 
+## Usage analytics (already on)
+
+Every served page counts people's views, clicks on controls and errors, with AI agents' reads apart. No code needed.
+When you build a page, add events for the actions the owner would ask about:
+
+```js
+sdk.track('export', { format: 'csv' });   // no names, emails or typed text
+```
+
+Give controls `data-track="short-name"` (or an `id`) so the click list reads well; clicks are never named from their text.
+`<meta name="shareout:analytics" content="off">` turns clicks, events and errors off for a page.
+"Is anyone using this? What do they click?" → MCP `page_stats`, or `GET /v1/artifacts/{id}/analytics`.
+
+---
+
 ## HTML artifact rules
 
 Publishing is never blocked by editor markers — but editor-ready HTML is the default for
@@ -361,6 +376,10 @@ All later requests: `Authorization: Bearer so_…` against **`$ORIGIN`**.
 
 ---
 
+## Look before you build
+
+Before building a **new** page, check whether the workspace already has one: MCP `find_similar_pages` (`idea`: what the person asked for) or `GET $ORIGIN/v1/discovery/similar?q=…&workspace_id=…`. If something comes back, show the person the link and ask one question: use it, change it, or build a new one anyway? An empty list means build it. "What does the team use most?" is `popular_pages` / `GET /v1/discovery/popular` ([api/search.md](api/search.md#discovery-popular-and-similar-pages)).
+
 ## Publishing
 
 Build JSON however you want; prefer `curl` for the HTTP call (Cloudflare may block some HTTP clients):
@@ -400,6 +419,10 @@ per page in `files[]` and link them with relative hrefs:
 After publishing, verify it: `POST /v1/artifacts/{id}/verify` shows what viewers see on a
 desktop and a phone and what broke (errors with file:line, failed files, accessibility,
 overflow) — fix and publish again until it passes: [api/verify.md](api/verify.md).
+
+Pages carry a **spec** (purpose, who uses it, data, checks): read it before changing a page
+(`GET /v1/artifacts/{id}/spec`, MCP `get_page_spec`), write or update it after (`PUT`, `set_page_spec`).
+Verify runs its checks: [api/verify.md](api/verify.md#page-spec--purpose-data-and-checks).
 
 Full API: [api/overview.md](api/overview.md).
 

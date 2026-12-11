@@ -9,6 +9,10 @@ machine. The rest (states, copy, taste) stay your job.
 
 Run this before every publish. If a box can't be honestly ticked, it's not done. This catches the failures the build flow is meant to prevent: missing states, inaccessible UI, generic looks, SDK errors, moderation surprises. It consolidates the design pre-ship list in [../modules/ui/taste.md](../modules/ui/taste.md#pre-ship-checklist) with the platform gotchas from [stack.md](stack.md).
 
+## Not already built
+
+- [ ] **New page only** — nothing the person can open already does this (`find_similar_pages`, or `GET /v1/discovery/similar?q=…`). If something does, they chose to build another one.
+
 ## States
 
 - [ ] **Loading** — instant first paint, no blank screen (a skeleton or visible content, not a bare spinner).

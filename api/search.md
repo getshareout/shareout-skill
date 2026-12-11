@@ -122,3 +122,20 @@ The engine runs **one focused agent turn** over a small candidate set from the s
 ## Agent chat tool
 
 Inside the ShareOut agent chat this same search is exposed as the **`search_workspace`** tool (query, optional `groups`, optional `limit`) — prefer it over `search_artifacts` for anything but an exact page name. For open-ended questions across pages, the palette uses **`POST /v1/ask`** instead.
+
+## Discovery: popular and similar pages
+
+Both return only pages the caller can open. Token or session; `sot_` tokens (scope `artifacts:read`) stay in their own workspace.
+
+```
+GET /v1/discovery/similar?q={what someone wants to build}&workspace_id={id}&limit={n}
+GET /v1/discovery/similar?artifact_id={id}
+GET /v1/discovery/popular?workspace_id={id}&days=7|30&limit={n}
+```
+
+| Route | Answers | Notes |
+|---|---|---|
+| `similar` | `{ pages: [{ id, slug, title, description, owner, updated_at, url }] }`, strongest first | Matches by meaning (the search index of name, description and tags) and by shared words. Weak neighbours are left out, so `pages: []` means nothing alike. `404` for an `artifact_id` the caller cannot open. |
+| `popular` | `{ days, pages: [{ …, people, url }] }` | `people` = different signed-in people who opened it in the window, not counting its owner. Anonymous visits of public pages are not counted. |
+
+MCP: `find_similar_pages` (`idea` or `artifact_id`, optional `workspace_id`) and `popular_pages` (`workspace_id`, `days`).

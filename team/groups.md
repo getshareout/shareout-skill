@@ -100,8 +100,8 @@ MCP (owners and admins):
   (with the grant ids `revoke_share` takes).
 - `edit_group` — `action`: `create` (`name`, optional `people`), `rename` (`group`, `new_name`),
   `add_people` / `remove_people` (`group`, `people`: emails), `delete` (`group`). Taking people out
-  and deleting run in two steps with a `confirm_token`; show the person what the first call returns
-  and confirm before the second.
+  runs in two steps with a `confirm_token`; show the person what the first call returns and confirm
+  before the second. Deleting is a request only the person can approve, within 24 hours.
 - `share_with_person` takes `group` instead of `email` (and `artifact_id` for one page); `folder_access`
   names group shares ("Finance (group · 6 people, can view)").
 

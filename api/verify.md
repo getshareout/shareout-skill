@@ -112,7 +112,46 @@ Owners and editors of the page only. A workspace Agent token (`sot_`) needs
   network addresses, no popups.
 - Writes and emails the page makes while loading are refused — a `write_skipped` note,
   not a failure.
-- Interactions (clicks, form fills) are not run. Use [tests.md](tests.md) flows for those.
+- The report above clicks nothing. Clicks and form fills run only for the page spec's checks, below.
+
+## Page spec — purpose, data and checks
+
+Every page can carry a spec: what it is for, who uses it, which data it reads and writes, and
+checks to try. **Read it before you change a page, keep what it describes working, and update it
+after.** Write one right after publishing a new page.
+
+```bash
+curl -sS "$ORIGIN/v1/artifacts/$ID/spec" -H "Authorization: Bearer $TOKEN"
+curl -sS -X PUT "$ORIGIN/v1/artifacts/$ID/spec" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{
+  "purpose": "Take the team\u2019s lunch orders",
+  "audience": "The office",
+  "data": [{ "name": "orders", "access": "read_write" }],
+  "checks": [{ "text": "Pressing Save records the order",
+               "steps": [{ "type": "Ana", "into": "Name" }, { "click": "Save" }, { "writes": "orders" }] }]
+}'
+```
+
+MCP: `get_page_spec` / `set_page_spec` (`get_artifact` also shows it). Owners and editors only.
+`PUT` replaces the whole spec of the live version and publishes nothing; later versions keep it
+until it is written again. Write purpose and check texts in the person's language.
+
+Verify runs each check from a fresh load on the desktop view and adds `checks`
+(`pass` / `fail` / `manual` / `not_run`) to the report; a failed one is an error.
+
+| Step | Does |
+|------|------|
+| `{"click":"Save"}` | Clicks by visible text, label or title; or a CSS selector starting with `#`, `.` or `[`. |
+| `{"type":"Ana","into":"Name"}` | Fills the field with that label, placeholder or name. |
+| `{"see":"Thanks"}` / `{"not_see":"Error"}` | The text shows (waits up to 4 s) / does not show. |
+| `{"writes":"orders"}` / `{"reads":"orders"}` | The page tried to save to / read from that table or JSON key. |
+
+A check never saves or sends anything: its data session is read-only on the server, writes are
+refused in the browser after they are noted (exactly the requests the server calls writes), and the page's
+WebSockets (live tables, shared documents, comments) never connect while checks run, so nothing
+reaches live shared data either. After a write step do not expect the page's success message, and
+do not write a check that needs a live update to show its data: read it with a normal load. A check without `steps` is listed as `manual`.
+No AI is used to run them.
 
 ## Limits
 

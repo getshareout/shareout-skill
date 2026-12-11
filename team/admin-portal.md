@@ -132,8 +132,8 @@ account linked to it does not count).
 | "Who is in the workspace? Who hasn't been active?" | `list_members`, `include_activity`: last active, pages owned, inactive 30+ days | — (a read) |
 | "Invite ana@acme.test as an External member" | `invite_members` (`emails`, `role`, `access_type`, `message`) | MCP: the agent confirms (server instructions) · assistant: a card |
 | "Make Ana an admin" | `set_member_role` (`email`, `role`, `access_type`) | MCP: `confirm_token` · assistant: a card |
-| "Remove Pedro" | `remove_member` (`email`) — their pages move to you | MCP: `confirm_token` · assistant: a red card |
-| "Give Pedro's old pages to Ana" | `hand_over_pages` (`email`, `from` or `artifact_ids`) | MCP: `confirm_token` · Admin: the hand-over view (link in the email and Home) |
+| "Remove Pedro" | `remove_member` (`email`) — their pages move to you | MCP: the person approves it · assistant: a red card |
+| "Give Pedro's old pages to Ana" | `hand_over_pages` (`email`, `from` or `artifact_ids`) | MCP: the person approves it · Admin: the hand-over view (link in the email and Home) |
 | "Which pages are shared with people outside our domains?" / "stop that one" | `outside_shares` / `remove_outside_share` (`artifact_id`, `email`) | MCP: `confirm_token` · Admin → Access: Remove or Allow this address |
 | "Resend Pedro's invite" / "cancel it" | `resend_invite` / `revoke_invite` (`email`) | MCP: the agent confirms / `confirm_token` · assistant: a card (cancel is red) |
 | "What can External members see?" | `get_member_types` | — (a read) |
@@ -142,7 +142,7 @@ account linked to it does not count).
 | "Turn off public links" / "Require 2 approvals" | `set_publishing_policy` (`policy`, `approvals_required`) | MCP: `confirm_token` · assistant: a card |
 | "Approve the request for the price list" / "Reject it" | `decide_publish_approval` (`approval`, `decision`) | MCP: `confirm_token` · assistant: a card (approve is red) |
 | "Show me Pedro's pages" / "What is unused?" | `list_workspace_pages` (`filter`, `owner`, `search`) — everyone's pages, private ones too | — (a read) |
-| "Give Pedro's pages to Ana" | `set_page_owner` (`page`, `email`) | MCP: `confirm_token` · assistant: a card |
+| "Give Pedro's pages to Ana" | `set_page_owner` (`page`, `email`) | MCP: the person approves it · assistant: a card |
 | "Pause the old offer page" | `pause_page` (`page`, `paused`) | MCP: `confirm_token` · assistant: a card (pause is red) |
 | "Make these pages private" | `set_page_visibility` (MCP: `pages`; assistant: `artifact_id` or `pages`) — `private` or `workspace` | MCP: `confirm_token` · assistant: a card |
 
@@ -169,7 +169,9 @@ account linked to it does not count).
   turn gets no Admin toolkit at all, reads included (`Capabilities.sharedChat`), and the assistant says
   Admin works in the private chat. Web cards last 10 minutes and run once (`agent_pending_actions`,
   migration 0056).
-- **`confirm_token`** (MCP, `set_member_role`, `remove_member`, `revoke_invite`,
+- **Delete and transfer** (MCP `remove_member`, `set_page_owner`, `hand_over_pages`, `delete_rows`,
+  `delete_trigger`, deleting a group) only ask: the person approves within 24 hours.
+- **`confirm_token`** (MCP, `set_member_role`, `revoke_invite`,
   `set_member_types`): the first call changes nothing and returns what would happen and a
   token; the same call with the token does it. One use, 10 minutes, the same person and the same
   change (stored in `mcp_confirmations`, migration 0055). A setting changed in between needs a
