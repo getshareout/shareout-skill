@@ -22,8 +22,9 @@ except the platform-internal email-gateway ingest (see below).
 
 On creation every channel queues AI triage (priority and a draft reply for staff; it fills
 `category` only when the reporter left it empty). Every ticket lands in the instance
-admins' queue at `/admin?view=support` — there is no push alert; admins and their agents
-read the queue. Resolved tickets auto-close after 7 idle days; resolving sends a
+admins' queue at `/admin?view=support`. When the instance has an alert chat configured
+(`SUPPORT_ALERT_TELEGRAM_CHAT_ID`), a new ticket, and a requester's message on one already
+answered or resolved, also pings it. Resolved tickets auto-close after 7 idle days; resolving sends a
 satisfaction follow-up email.
 
 ## Create a ticket
@@ -141,7 +142,8 @@ POST /v1/support/tickets/{id}/message
 { "body": "Still happening on Firefox." }
 ```
 
-A requester message reopens the ticket (`status: open`).
+A requester message reopens the ticket (`status: open`) and is always the customer's, also when
+the requester owns the workspace. Staff answer with `/reply`.
 
 ## Staff actions
 
