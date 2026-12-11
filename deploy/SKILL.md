@@ -296,8 +296,9 @@ Leave placeholder ids (`0000…`) so `provision:cf` creates **new** resources. D
 another instance’s D1/R2/KV unless the user explicitly wants that.
 
 Credentials: if `~/.shareout/credentials` already points at another origin, write a
-separate file (e.g. `/tmp/shareout-acme/credentials.json`) or overwrite only after the
-user confirms.
+separate file in a folder only the user can read (e.g. `~/.shareout/credentials.acme.json`,
+created with `umask 077` and then `chmod 600`), never under a shared folder like `/tmp`, or
+overwrite only after the user confirms.
 
 ---
 
