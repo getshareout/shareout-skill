@@ -33,8 +33,8 @@ listed by `.claude-plugin/marketplace.json` at the repo root) and connects to
 
 | App | Where |
 | --- | --- |
-| Claude Code | `/plugin marketplace add getshareout/shareout` then `/plugin install shareout@getshareout`, then `/mcp` to sign in |
-| claude.ai / Claude Desktop / Cowork | Customize → Plugins → add the marketplace `getshareout/shareout` → install **ShareOut** |
+| Claude Code | `/plugin marketplace add getshareout/shareout-plugin` then `/plugin install shareout@getshareout`, then `/mcp` to sign in |
+| claude.ai / Claude Desktop / Cowork | Customize → Plugins → add the marketplace `getshareout/shareout-plugin` → install **ShareOut** |
 
 On your own instance, add the connector by URL (table above) instead: the plugin's URL is fixed.
 
