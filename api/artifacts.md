@@ -617,7 +617,7 @@ ShareOut serves Open Graph / Twitter Card tags on `/a/{slug}/` for link unfurlin
 
 ### POST /v1/artifacts/{id}/screenshot
 
-Regenerate the preview thumbnail (headless browser screenshot, 1200×750 webp). Requires editor access. Used as `og:image` when `social_image_url` is not set.
+Regenerate the preview thumbnail (headless browser screenshot, 1200×750 webp). Requires editor access. Used as `og:image` when `social_image_url` is not set. 30 an hour per person, then `429`.
 
 ```json
 { "success": true, "thumbnail_url": "/t/art_abc123.webp?v=1710000000000" }
