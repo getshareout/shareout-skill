@@ -175,6 +175,9 @@ share folders, pages and files with a team at once. Owner/admin only on every ro
 Share with a group: `POST /v1/workspaces/{id}/share-person` `{ group_id, resource_type: "folder"|"file"|"artifact", resource_id, capability }`.
 Full guide: [groups.md](groups.md).
 
+`POST /v1/workspaces` creates a workspace. Each person gets one free one: a second answers
+`403 FREE_SPACE_LIMIT` (deleting the first does not free it).
+
 ## Workspace Settings
 
 ```http
