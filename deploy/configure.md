@@ -14,13 +14,13 @@ This matters more than anything else here, so it comes first.
 
 | Kind | Where it lives | Changed by |
 |------|----------------|------------|
-| Secrets (`OPENAI_API_KEY`, `CREDENTIALS_KEY`, `SESSION_SECRET`…) | Worker secrets | `npx wrangler secret put` |
+| Secrets (`VERCEL_AI_GATEWAY`, `CREDENTIALS_KEY`, `SESSION_SECRET`…) | Worker secrets | `npx wrangler secret put` |
 | Vars (`SHAREOUT_BASE_URL`, `INSTANCE_ADMIN_EMAILS`…) | `wrangler.toml [vars]` | edit + redeploy |
 | Bindings (D1, R2, KV, `EMAIL`, AI, Vectorize, Browser) | `wrangler.toml` | edit + redeploy |
 | Feature flags | D1, per instance and per workspace | REST, takes effect immediately |
 
 **A Worker cannot write its own secrets, vars or bindings.** There is no endpoint that
-sets `OPENAI_API_KEY`, and any tool that claims to is wrong. Everything except feature
+sets `VERCEL_AI_GATEWAY`, and any tool that claims to is wrong. Everything except feature
 flags needs a `wrangler` command from a checkout with credentials, followed by a
 redeploy. Plan for that: if you cannot run `wrangler`, you can *report* what is unset
 but you cannot fix it — say so instead of pretending the change landed.
@@ -61,9 +61,9 @@ Returns the whole picture — `origin`, `schema`, `auth`, `ai`, `email`, `storag
 {
   "gaps": [
     {
-      "setting": "ANTHROPIC_API_KEY, VERCEL_AI_GATEWAY or OPENAI_API_KEY",
+      "setting": "VERCEL_AI_GATEWAY or ANTHROPIC_API_KEY",
       "disables": "Crew AI, the home assistant, in-artifact chat, editor AI, knowledge distillation, auto-summaries",
-      "fix": "npx wrangler secret put ANTHROPIC_API_KEY (or VERCEL_AI_GATEWAY / OPENAI_API_KEY)"
+      "fix": "npx wrangler secret put VERCEL_AI_GATEWAY (or ANTHROPIC_API_KEY)"
     }
   ]
 }
@@ -84,7 +84,7 @@ The gaps you will actually meet, in the order they hurt:
 |-----|------------------------------------|
 | `D1 schema` | Everything. No tables exist. `npx wrangler d1 migrations apply DB --remote` |
 | `SHAREOUT_BASE_URL` | The skill and API docs hand agents the hosted instance's URLs instead of this one, so published content can land on someone else's server |
-| `ANTHROPIC_API_KEY` / `VERCEL_AI_GATEWAY` / `OPENAI_API_KEY` | Every AI feature is inert — crews, assistant, in-artifact chat, editor AI, summaries |
+| `VERCEL_AI_GATEWAY` / `ANTHROPIC_API_KEY` | Every AI feature is inert — crews, assistant, in-artifact chat, editor AI, summaries |
 | `CREDENTIALS_KEY` | Per-workspace AI keys and stored connector credentials |
 | `EMAIL` binding | Sent mail. One-time codes, invites and digests go to the Worker log. **Password sign-in still works**, which is why an instance is usable without it |
 | `INSTANCE_ADMIN_EMAILS` | A stable owner. Until set, the earliest user is treated as admin |
@@ -96,7 +96,7 @@ somewhere else: **AI provider** (`docs-site/self-host/ai.md`) and **Email**
 Secrets:
 
 ```bash
-npx wrangler secret put OPENAI_API_KEY
+npx wrangler secret put VERCEL_AI_GATEWAY
 openssl rand -hex 32 | npx wrangler secret put CREDENTIALS_KEY
 ```
 

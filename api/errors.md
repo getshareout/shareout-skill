@@ -54,7 +54,7 @@ Anonymous requests don't get it.
 | `RATE_LIMIT_EXCEEDED` | 429 | Rate limit on publish, account creation, and in-artifact AI (visitor chat / pilot). Body has `reset` / `retryAfter`; header `Retry-After` |
 | `RATE_LIMITED` | 429 | Rate limit on the data plane (`/v1/data/…`), the CORS proxy, live connections, and share invites |
 | `FEATURE_DISABLED` | 403 | Module not enabled for this workspace — see [features.md](features.md) |
-| `INTERNAL_ERROR` | 500 | Unexpected server failure — body carries `request_id`, a `hint` and `support`. Retry once, then file a support ticket. On visitor chat / pilot / admin-chat routes, also returned (with `message: "AI provider not configured (set VERCEL_AI_GATEWAY, ANTHROPIC_API_KEY or OPENAI_API_KEY)"`) when the instance has no platform AI key and the workspace has no BYO key — see [error-recovery below](#error-recovery) |
+| `INTERNAL_ERROR` | 500 | Unexpected server failure — body carries `request_id`, a `hint` and `support`. Retry once, then file a support ticket. On visitor chat / pilot / admin-chat routes, also returned (with `message: "AI provider not configured (set VERCEL_AI_GATEWAY or ANTHROPIC_API_KEY)"`) when the instance has no platform AI key and the workspace has no BYO key — see [error-recovery below](#error-recovery) |
 | `CONFIG_ERROR` | 500 | Server is missing required configuration |
 
 ## Auth Errors
@@ -228,7 +228,7 @@ has no BYO key ([team/workspace-connections.md](../team/workspace-connections.md
 is a self-host configuration gap, not something the end user or a retry fixes. Two
 different surfaces handle it differently:
 - Visitor chat / pilot / admin-chat (raw REST): `INTERNAL_ERROR` (500), `message: "AI
-  provider not configured (set VERCEL_AI_GATEWAY, ANTHROPIC_API_KEY or OPENAI_API_KEY)"`.
+  provider not configured (set VERCEL_AI_GATEWAY or ANTHROPIC_API_KEY)"`.
 - The Home/workspace assistant ([team/workspace-assistant.md](../team/workspace-assistant.md)):
   no error at all — it replies in-thread, with an actionable "set this env var" message
   for admins and "ask your admin" for everyone else.

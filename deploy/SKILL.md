@@ -37,7 +37,7 @@ You are in a **monorepo**. Wrong directory / wrong command is the #1 install fai
 2. `npm run deploy` runs `provision:cf` → migrations → deploy. `provision:cf` **rewrites `shareout-app/wrangler.toml` in place** with real D1/KV ids and usually `SHAREOUT_BASE_URL`. That is expected local state. Do **not** commit those ids back to a public PR unless the user owns a private fork and asked you to.
 3. Node **≥ 24** (see `.nvmrc`). Workers **Paid** is required (Durable Objects).
 4. Default resource names in `wrangler.toml` are `shareout` / `shareout-db` / `shareout-artifacts`. On an account that **already** has a ShareOut (or those names), rename **before** first `provision:cf` or you will attach to / collide with the existing R2/D1/worker. See [Second instance on the same account](#second-instance-on-the-same-account).
-5. AI keys (`OPENAI_API_KEY` / Vercel AI Gateway) are **optional** for install + public publish. Without them, Crew/chat AI stay off (`/v1/admin/instance` gaps) — do not block smoke on that. Password admin + `smoke:hello` is enough to call install done.
+5. AI keys (`VERCEL_AI_GATEWAY` / `ANTHROPIC_API_KEY`) are **optional** for install + public publish. Without them, Crew/chat AI stay off (`/v1/admin/instance` gaps) — do not block smoke on that. Password admin + `smoke:hello` is enough to call install done.
 6. First admin password must be **≥ 12 characters**. Prefer `/setup` or `POST /v1/auth/password/register` while the DB has zero users.
 7. Do not invent founder zones, prod account ids, or routes into `wrangler.toml`. The OSS template is intentional.
 
@@ -347,7 +347,7 @@ ones on a fresh instance:
 
 | Gap | Why it matters |
 |-----|----------------|
-| `ANTHROPIC_API_KEY, VERCEL_AI_GATEWAY or OPENAI_API_KEY` | **AI is off until one is set** — Crew, home assistant, in-artifact chat, editor AI, knowledge. It degrades silently, so nothing will tell the user unless you do. |
+| `VERCEL_AI_GATEWAY or ANTHROPIC_API_KEY` | **AI is off until one is set** — Crew, home assistant, in-artifact chat, editor AI, knowledge. It degrades silently, so nothing will tell the user unless you do. |
 | `CREDENTIALS_KEY` | Per-workspace AI keys and connector credentials cannot be stored |
 | `EMAIL binding` | Invites and one-time codes reach the Worker log, not an inbox |
 | `INSTANCE_ADMIN_EMAILS` | No stable owner — the earliest user keeps being treated as admin |
@@ -462,7 +462,7 @@ Full ops: Self-host overview (`docs-site/src/content/docs/self-host/overview.mdx
 | Publish 401 | Bad/missing token | Mint new token; fix credentials file |
 | `npm ci` peer errors | Node &lt; 24 or stale lock | Use Node 24 (`.nvmrc`); clean install |
 | Agent publishes to the wrong host | Origin not set | Always set `origin` in credentials / `SHAREOUT_ORIGIN` — never invent a default |
-| AI features silent / Crew empty | No `OPENAI_API_KEY` / gateway | Optional — report gap; do not fail the install for it |
+| AI features silent / Crew empty | No `VERCEL_AI_GATEWAY` / `ANTHROPIC_API_KEY` | Optional — report gap; do not fail the install for it |
 
 ---
 

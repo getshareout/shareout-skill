@@ -24,8 +24,8 @@ once it is reached, new AI calls are refused with code `workspace_budget` until 
 next month (UTC). (The in-artifact agent also has a per-member daily token cap.) If no AI provider is
 configured (no platform key, no workspace BYO key), the Home agent doesn't error — it
 replies in the chat thread itself: instance admins get an actionable message naming the
-env vars to set (`ANTHROPIC_API_KEY`, `VERCEL_AI_GATEWAY`, or `OPENAI_API_KEY` — e.g.
-`npx wrangler secret put ANTHROPIC_API_KEY`); other members are told to ask their admin.
+env vars to set (`VERCEL_AI_GATEWAY` or `ANTHROPIC_API_KEY` — e.g.
+`npx wrangler secret put VERCEL_AI_GATEWAY`); other members are told to ask their admin.
 Never send anyone to buy credits — there is nothing to buy. A reached budget is raised or
 removed by a workspace admin in Admin → Billing.
 
