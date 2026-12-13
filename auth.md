@@ -404,7 +404,7 @@ For **private artifacts**, viewers authenticate differently:
 
 For artifacts with `share_with` emails and `auth_method: "google"` (the default for email-gated private pages):
 
-- Viewers open the artifact login page and choose **Sign in with Google**, **Sign in with Microsoft** (when the instance sets `MICROSOFT_CLIENT_ID` / `SECRET`; personal and work/school accounts) **or** enter their email for a **6-digit one-time code**.
+- Viewers open the artifact and enter their email for a **6-digit one-time code** (the main button), **or** choose **Sign in with Google**, **Sign in with Microsoft** (when the instance sets `MICROSOFT_CLIENT_ID` / `SECRET`; personal and work/school accounts) or **Sign in with a password**. An instance that cannot send mail asks for the password first.
 - The email must match the artifact's collaborator list (populated from `share_with` at publish time).
 - Every path mints a `shareout_session` cookie; the Worker resolves the verified email the same way for row-level `access_policy`.
 
@@ -426,7 +426,7 @@ Content-Type: application/json
 
 **Response (200):** `{ "ok": true, "user": { "email": "viewer@company.com" } }` plus `Set-Cookie: shareout_session=…`.
 
-Codes expire in **10 minutes**. Rate limits: 30s between sends to the same email, max **6 codes/hour**. After verify, reload the artifact URL (the login page does this automatically).
+Codes expire in **10 minutes**. Rate limits: 30s between sends to the same email, max **6 codes/hour**. After verify, reload the artifact URL (the login page does this automatically). Both calls take an optional `"lang": "en" | "es"`, the language of the screen you show: the code and the welcome mail use it unless the person chose a language in their account.
 
 Use email OTP when viewers cannot or prefer not to use Google OAuth. For programmatic account linking (signed-in owner), use `POST /v1/auth/link-email/start` and `POST /v1/auth/link-email/verify` instead.
 
