@@ -8,7 +8,7 @@ Transform HTML artifacts into native-feeling mobile experiences with PWA support
 |---------|-----------------|-----------------|
 | Add to homescreen | Native app icon + splash | Browser bookmark |
 | Full-screen mode | No browser chrome | Always has URL bar |
-| Offline support | Service worker caching | Requires connection |
+| Asset caching | Service worker | Browser cache only |
 | Touch gestures | Swipe nav, pull-refresh | Basic scrolling |
 | Navigation | Bottom tabs, stack, drawer | Links only |
 | Transitions | Native-feel animations | Page reloads |
@@ -31,12 +31,12 @@ Transform HTML artifacts into native-feeling mobile experiences with PWA support
 │  ┌─────────────────────────────────────────────────┐       │
 │  │              PWA Shell (Optional)                │       │
 │  │  • manifest.json (icon, name, colors)            │       │
-│  │  • Service worker (offline, caching)             │       │
+│  │  • Service worker (asset caching)                │       │
 │  │  • Add-to-homescreen prompt                      │       │
 │  └─────────────────────────────────────────────────┘       │
 │                                                             │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐      │
-│  │ Gestures │ │   Nav    │ │  Touch   │ │ Offline  │      │
+│  │ Gestures │ │   Nav    │ │  Touch   │ │  Assets  │      │
 │  └──────────┘ └──────────┘ └──────────┘ └──────────┘      │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
@@ -82,7 +82,7 @@ Override with query param: `?v=web` or `?v=mobile`
 When `pwa.enabled: true`, ShareOut generates:
 
 1. **Web App Manifest** - App metadata for homescreen
-2. **Service Worker** - Offline support and caching
+2. **Service Worker** - Caches the page's assets (opening the page needs a connection)
 3. **Install Prompt** - "Add to Home Screen" banner
 4. **Splash Screen** - Loading screen from icon/colors
 
@@ -259,7 +259,7 @@ ShareOut.mobile.onInstalled(() => {
 |----------|--------------|
 | **Product catalog** | Bottom tabs, swipe gallery, search |
 | **Task manager** | Stack nav, swipe actions, pull-refresh |
-| **Event app** | Drawer menu, offline support, notifications |
+| **Event app** | Drawer menu, notifications |
 | **Portfolio** | Swipe gallery, fullscreen mode |
 | **Restaurant menu** | Categories tabs, cart sheet |
 | **Survey/form** | Stack nav, progress indicator |

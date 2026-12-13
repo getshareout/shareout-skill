@@ -266,16 +266,16 @@ When building for both:
 
 ---
 
-## 7. Offline-First Mindset
+## 7. Connection Drops
 
-**Assume connectivity is unreliable.**
+**Assume the connection can drop while the page is open.** Opening a page always needs one.
 
 ### Strategies
 
 | State | User Experience |
 |-------|-----------------|
 | **Online** | Normal operation |
-| **Offline** | Show cached data + indicator |
+| **Connection lost** | Keep showing the data already loaded + indicator |
 | **Syncing** | Background sync, show progress |
 | **Conflict** | Resolve gracefully |
 
@@ -283,11 +283,11 @@ When building for both:
 
 ```
 ┌─────────────────────────────────┐
-│ ⚠️ Offline - showing cached    │
+│ ⚠️ No connection - last data   │
 ├─────────────────────────────────┤
 │                                 │
-│      Cached content             │
-│      still viewable             │
+│      Data already loaded        │
+│      stays on screen            │
 │                                 │
 └─────────────────────────────────┘
 ```

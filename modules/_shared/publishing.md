@@ -123,7 +123,7 @@ await module.setAutoPublish(true, { delay: 30000 }); // 30 sec
 
 ### Mobile
 - PWA installs from published URL
-- Offline cache from published snapshot
+- Its service worker keeps the assets; opening the page needs a connection
 
 ## Auto TL;DR and tags (search index)
 

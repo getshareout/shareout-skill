@@ -1,6 +1,6 @@
 # PWA (Progressive Web App) Setup
 
-Configure ShareOut artifacts as installable apps with offline support and homescreen icons.
+Configure ShareOut artifacts as installable apps with homescreen icons and cached assets.
 
 ---
 
@@ -14,7 +14,7 @@ Progressive Web Apps make web content feel like native apps:
 | App icon | ❌ | ✓ |
 | Splash screen | ❌ | ✓ |
 | Full-screen mode | ❌ | ✓ |
-| Offline support | ❌ | ✓ |
+| Cached assets | Browser cache only | ✓ (opening the page needs a connection) |
 | Push notifications | ❌ | ✓ (coming) |
 
 ---
@@ -53,7 +53,7 @@ When `pwa.enabled: true`, ShareOut:
 
 1. **Serves manifest.json** at `/a/{slug}/manifest.json` (`start_url` defaults to and `scope` is `$ORIGIN/a/{slug}/`, the canonical routing URL — not the workspace subdomain URL)
 2. **Serves your icon** at `/a/{slug}/_pwa/icon-{size}.png` (see [Icon Requirements](#icon-requirements))
-3. **Serves a service worker** at `/a/{slug}/sw.js` for offline caching
+3. **Serves a service worker** at `/a/{slug}/sw.js` for caching the page's assets
 4. **Adds meta tags** to the HTML for iOS/Android
 
 ---
@@ -126,7 +126,10 @@ Android adaptive icons need a "safe zone":
 
 ---
 
-## Offline Support
+## Asset Caching
+
+The page itself needs a connection to open: its document is `Cache-Control: no-store`, and the service
+worker keeps no response marked that way. What it keeps loads without waiting for the network.
 
 ### Caching Strategies
 
@@ -146,10 +149,10 @@ pwa: {
 ### What Gets Cached
 
 By default, ShareOut caches:
-- The HTML document
-- Inline CSS and JS
-- Referenced images (same origin)
-- Custom fonts
+- `manifest.json`
+- CSS, JS, images and fonts the page loads from the same origin
+
+Not kept: the HTML document, and the data and files of a page that isn't open to everyone.
 
 ### Custom Asset Caching
 
@@ -157,27 +160,9 @@ By default, ShareOut caches:
 pwa: {
   offline: {
     assets: [
-      '/api/data.json',        // API response
       '/fonts/custom.woff2',   // External font
       '/images/hero.jpg'       // Large image
     ]
-  }
-}
-```
-
-### Offline Fallback Page
-
-```javascript
-pwa: {
-  offline: {
-    fallbackPage: `
-      <html>
-        <body>
-          <h1>You're offline</h1>
-          <p>Please reconnect to continue.</p>
-        </body>
-      </html>
-    `
   }
 }
 ```
@@ -280,13 +265,7 @@ ShareOut generates a service worker that:
 
 // Install: Cache core assets
 self.addEventListener('install', (event) => {
-  caches.open('my-app-v1').then((cache) => {
-    cache.addAll([
-      '/',
-      '/manifest.json',
-      // ... your assets
-    ]);
-  });
+  // manifest.json and your assets, all or none; nothing marked no-store
 });
 
 // Fetch: Serve from cache or network
@@ -339,7 +318,7 @@ Run Lighthouse on `$ORIGIN/a/my-app` with only the PWA category: Chrome DevTools
 **Lighthouse** tab, or the Lighthouse CLI installed from Google's own instructions
 (https://developer.chrome.com/docs/lighthouse/overview/).
 
-### Testing Offline
+### Testing Without a Connection
 
 1. DevTools → Network → Offline checkbox
 2. Or: DevTools → Application → Service Workers → Offline
@@ -437,5 +416,5 @@ ShareOut.mobile.pwa.onUpdateAvailable(() => {
 | Install prompt not showing | Check HTTPS, manifest, SW registration |
 | Splash screen wrong size | Provide multiple iOS splash sizes |
 | Old content after update | Increment cache version |
-| Offline not working | Check service worker in DevTools |
+| Page doesn't open offline | Expected: the document always loads from the network |
 | Icon looks wrong on Android | Provide maskable icon |

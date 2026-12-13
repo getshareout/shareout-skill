@@ -61,7 +61,7 @@ const diff = await module.versions.diff('v_abc', 'v_def');
 
 ### Mobile
 - PWA cache versioning
-- Offline queue preserved
+- Opening an installed page needs a connection: it always gets the live version
 
 ## Related
 
