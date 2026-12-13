@@ -1,7 +1,8 @@
 # Verify — see what viewers see, fix what broke
 
-`POST /v1/artifacts/{id}/verify` opens a published page the way its viewers get it, on a
-desktop (1280×800) and a phone (390×844, 2×, touch), and reports what broke: script
+`POST /v1/artifacts/{id}/verify` opens a published page the way its viewers get it — in the
+same sandbox, so a read their browser refuses fails here too — on a desktop (1280×800) and a
+phone (390×844, 2×, touch), and reports what broke: script
 errors with `file:line:col`, failed requests, CDNs the viewer's browser refuses,
 accessibility problems, content wider than the phone, tiny tap targets, broken images,
 blank screens, slow loading, design lint and common source mistakes — plus a screenshot
@@ -78,7 +79,7 @@ Owners and editors of the page only. A workspace Agent token (`sot_`) needs
 | `js_error` | error | Uncaught exception (message + `file:line:col`) → fix that line; wrap async work in try/catch. |
 | `storage_blocked` | error / warning | `localStorage`, `sessionStorage`, cookies or IndexedDB used — viewers run the page in a sandbox where they throw `SecurityError` → keep state in memory or use `sdk.json`. |
 | `console_error` | warning | `console.error` while loading. |
-| `request_failed` | error / warning | A file or request failed (status or network error). `GET /styles.css → 404` means a root-relative path → use `styles.css`. |
+| `request_failed` | error / warning | A file or request failed (status or network error). `GET /styles.css → 404` means a root-relative path → use `styles.css`. `GET lib.js → ERR_FAILED` on the page's own module: check that the file exists (a missing module reads as a CORS error). |
 | `api_error` | error | A ShareOut API call failed; carries the API's `code` and `hint`. |
 | `api_empty_read` | note | `json.get` of a key that does not exist yet — the SDK reads it as empty. |
 | `dataset_waiting` | note | A dataset a spreadsheet or email sync on the page fills that has no file yet ("waiting for its first file"); `dataset(name).get()` reads it as `[]`. A missing dataset nothing fills stays an `api_error`. |

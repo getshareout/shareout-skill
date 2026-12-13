@@ -23,7 +23,7 @@ list(): Promise<DatasetSummary[]>
 extract once, filter client-side" model. A published page runs sandboxed, so it reads the
 bytes through ShareOut with the viewer's own access. Every `get()` asks again, so a new sync
 or upload shows on the next load. A read that fails throws: catch it and tell the viewer
-(don't leave "Loading…" on screen).
+(don't leave "Loading…" on screen). `verify` fails a page whose dataset read fails.
 
 ```javascript
 // get() returns every row, parsed for you
