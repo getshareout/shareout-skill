@@ -26,13 +26,13 @@ Action scopes, chosen per token (least privilege):
 | Scope | Grants |
 | --- | --- |
 | `artifacts:read` | GET artifact metadata via REST (`GET /v1/artifacts…`) |
-| `artifacts:publish` | `POST /v1/publish` |
+| `artifacts:publish` | `POST /v1/publish`; add or remove one tag on a page it can edit: `POST /v1/artifacts/{id}/tags` with `{ "label": "…" }`, `DELETE /v1/artifacts/{id}/tags/{label}` |
 | `data:read` | Read an artifact's data stores (json/tables/blobs) |
 | `data:write` | Write an artifact's data stores |
 
 A token with `data:read` but not `data:write` can read data but every mutation is
-refused. Artifact REST mutations beyond publish (delete, collaborators, share, …) are
-**not** grantable to Agent tokens in v1.
+refused. Other artifact REST mutations (delete, collaborators, share, replacing all the tags
+with `PATCH`, …) are **not** grantable to Agent tokens in v1.
 
 ## Manage tokens (owner/admin only)
 
