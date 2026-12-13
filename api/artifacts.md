@@ -590,14 +590,33 @@ Clear session cookie.
 
 ### POST /auth/password
 
-Password authentication.
+Opens a page protected with a password. Takes a **form** (`application/x-www-form-urlencoded` or `multipart/form-data`), not JSON, and no API key.
 
-```json
-{
-  "artifactId": "art_abc123",
-  "password": "secret"
-}
+| Field | Required | Description |
+|-------|----------|-------------|
+| `slug` | Yes | The page's slug; the redirect goes to this page |
+| `artifact_id` | No | The page's id. Send it: without it the page is looked up by its production slug |
+| `password` | Yes | The page's password |
+
+```bash
+curl -i -c cookies.txt "$ORIGIN/auth/password" \
+  --data-urlencode "slug=my-page" \
+  --data-urlencode "artifact_id=art_abc123" \
+  --data-urlencode "password=secret"
 ```
+
+A correct password answers `302` to the page, with no body, and sets the cookie `shareout_access_{artifact_id}` (30 days, or until the password changes). Send that cookie when you open the page: `curl -b cookies.txt "$ORIGIN/a/my-page/"`.
+
+| Status | When |
+|--------|------|
+| `400` | The body is not a form, or `slug` or `password` is missing |
+| `401` | Wrong password (the HTML sign-in page comes back) |
+| `404` | No such page, or it has no password |
+| `429` | Too many attempts. Wait for the time in the response headers and try again. |
+
+### POST /auth/credentials
+
+The same for a page that asks for a username and a password: same form plus `username` (required), same `302` and cookie, same errors. `404` here means only that the page does not exist.
 
 ## Link Preview Metadata
 
