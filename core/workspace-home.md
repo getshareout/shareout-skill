@@ -228,6 +228,8 @@ The Home studio shell (rails, lenses, Admin, chat composer, onboarding copy) shi
 
 Your avatar in the **chrome bar** (top of the canvas on all screen sizes) opens a menu to switch **Personal vs team spaces**, manage **linked accounts** (see Google accounts on one login), connect Telegram (direct deep link from Settings → Telegram), open recently deleted pages (**Recently deleted** in the Artifacts lens), or sign out.
 
+When someone signs out, that session stops working on the server too, normally at once; it can take about a minute. Sessions on other devices stay open; API keys and connected agents keep working. A page already open keeps working until it is reloaded, or for about 2 hours.
+
 On narrow viewports the left rail collapses into a **mobile drawer**; lens and tab state still sync to the URL hash.
 
 ## Create with AI
