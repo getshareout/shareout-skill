@@ -31,5 +31,10 @@ them, until an admin shares it.
 - Jobs (`query_snapshot`, `materialize`, `sheets_append`) and synced tables (`connection_query`)
   take the DAX as `query`. Use a nightly `query_snapshot` into a dataset for dashboards: a failed
   query fails the run and leaves the last good data.
+- By MCP: `set_query_snapshot` `{ artifact_id, connection, queries: [{ query, dataset }], time, timezone }`
+  creates that nightly copy and runs it once (`loaded`: rows per dataset); `job_id` changes it,
+  `remove_query_snapshot` stops it. Try each DAX with `query_connection` first. An External member can
+  do it on a connector they added when their type shows Automations. 5 new schedules per person per
+  day: put a page's queries (up to 20, same model) in one copy. Synced tables refuse External members.
 - Assistant: with the connector's AI switch on, `query_connection` runs DAX in `sql`.
 - Limits: 100,000 rows / 1,000,000 values per query; 120 queries a minute per app.

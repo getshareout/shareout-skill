@@ -443,6 +443,8 @@ interface QuerySnapshotConfig {
 
 Requires **owner/editor**. Uses `queryConnectionAny` under the hood — per-user warehouse connectors work when the artifact owner has linked credentials. See [../agents/crew.md](../agents/crew.md) for the interactive crew equivalent (`materialize_query`).
 
+MCP shortcut for dataset targets: `set_query_snapshot` (creates or changes it and runs it once) and `remove_query_snapshot`.
+
 **Data-source rules (`materialize`, `query_snapshot`, `sheets_append`; checked when the job is saved and on every run).** The job's owner must be allowed to use the connection in the workspace (an External member: one their member type includes and no one keeps private). On a workspace connection shared with the team, a warehouse query is one read-only statement — a single `SELECT` or `WITH … SELECT`, optionally after a `#standardSQL` line. Anything else is refused when the job is saved, and a run that meets it fails with the reason. The owner's own per-person connection and the page's own connections run as written.
 
 **Writing a page table (`materialize` and `query_snapshot` with a `table` target; checked when the job is saved and on every run, before any query runs).** A table the page shares with the workspace restricted to chosen people ([workspace tables](../team/workspace-tables.md#who-can-use-a-table)) is written only when the job's creator has Can edit on it: someone who can't read it gets `Table "…" not found`, someone who only reads it is told the table is read-only for them, and a run that meets either fails with that reason.
