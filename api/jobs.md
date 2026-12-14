@@ -48,6 +48,7 @@ Cron schedules run in **UTC**: convert the recipient's local time before sending
 | `materialize` | Re-run a connection query and store the result as a dataset/table/json key (extract refresh) | `MaterializeConfig` |
 | `email_sheet_sync` | Someone emails an Excel/CSV file to the page's own address → one tab of it replaces one of the page's datasets (event `email.received` only; allowed senders required) | [`EmailSheetSyncConfig`](#emailsheetsyncconfig) |
 | `query_snapshot` | Deterministic multi-query refresh: run fixed SQL/paths against a workspace connection → write each result to json/dataset/table | `QuerySnapshotConfig` |
+| `connector_snapshot` | Read every page of one app-connector list (Humand people, Freshservice…) → save the records, what was added / removed / changed since the last run, and counts per run, in one json key. No AI | [`ConnectorSnapshotConfig`](#connectorsnapshotconfig) |
 | `sheets_append` | Run one connection query → append the result rows to a connected Google Sheet (a new dated row-set each run) | `SheetsAppendConfig` |
 | `public_sheet_sync` | Copy one tab of a spreadsheet shared as "Anyone with the link" into one of the page's datasets — no Google sign-in | `PublicSheetSyncConfig` |
 | `drive_file_sync` | Copy one tab of a private Google Drive spreadsheet the creator picked in Google into one of the page's datasets | `DriveFileSyncConfig` |
@@ -119,7 +120,7 @@ click, what they will see); the two config sections below are the wire format.
 | `artifact_id` | string | Yes | Associated artifact |
 | `title` | string | No | Short human name shown in the schedules UI (≤200 chars). Strongly recommended — without it the UI synthesizes a generic name. |
 | `description` | string | No | One-line description of what the schedule does and why (≤1000 chars). Shown under the title. |
-| `action` | string | Yes | `email`, `webhook`, `slack`, `discord`, `telegram`, `http_get`, `materialize`, `query_snapshot`, `sheets_append`, `drive_file_sync`, `public_sheet_sync`, `email_sheet_sync` |
+| `action` | string | Yes | `email`, `webhook`, `slack`, `discord`, `telegram`, `http_get`, `materialize`, `query_snapshot`, `connector_snapshot`, `sheets_append`, `drive_file_sync`, `public_sheet_sync`, `email_sheet_sync` |
 | `trigger_type` | string | No | `cron` (default) or `event` |
 | `schedule` | string | Cron only | Cron expression (required for cron jobs) |
 | `event_type` | string | Event only | Event to trigger on (required for event jobs) |
@@ -444,6 +445,52 @@ Requires **owner/editor**. Uses `queryConnectionAny` under the hood — per-user
 **Data-source rules (`materialize`, `query_snapshot`, `sheets_append`; checked when the job is saved and on every run).** The job's owner must be allowed to use the connection in the workspace (an External member: one their member type includes and no one keeps private). On a workspace connection shared with the team, a warehouse query is one read-only statement — a single `SELECT` or `WITH … SELECT`, optionally after a `#standardSQL` line. Anything else is refused when the job is saved, and a run that meets it fails with the reason. The owner's own per-person connection and the page's own connections run as written.
 
 **Writing a page table (`materialize` and `query_snapshot` with a `table` target; checked when the job is saved and on every run, before any query runs).** A table the page shares with the workspace restricted to chosen people ([workspace tables](../team/workspace-tables.md#who-can-use-a-table)) is written only when the job's creator has Can edit on it: someone who can't read it gets `Table "…" not found`, someone who only reads it is told the table is read-only for them, and a run that meets either fails with that reason.
+
+### ConnectorSnapshotConfig
+
+"Who joined, who left, who changed department this week" from an app connector, with no AI.
+Each run reads **every page** of one list of a workspace app connector, keeps the chosen fields,
+compares them with the last run and writes two json keys on the page. Then an AI task (or the
+page) only reads `<key>_changes` and tells people.
+
+```typescript
+interface ConnectorSnapshotConfig {
+  connection: string;          // the app connector's name in the workspace, e.g. "humand"
+  endpoint: string;            // a list it can snapshot, e.g. "users.list" (a wrong one: the error lists them)
+  fields: string[];            // 1–20 fields to keep and compare, e.g. ["firstName", "lastName", "fields.Department"]
+  key?: string;                // json key (default "snapshot")
+  allow_large_changes?: boolean; // save even when >20% (and >10) of the records are gone at once
+}
+```
+
+```json
+{
+  "artifact_id": "art_people_news",
+  "title": "Humand people — weekly copy",
+  "action": "connector_snapshot",
+  "trigger_type": "cron",
+  "schedule": "0 10 * * 1",
+  "config": { "connection": "humand", "endpoint": "users.list", "fields": ["firstName", "lastName", "fields.Department"] }
+}
+```
+
+- `key` (default `snapshot`) = `{ records }`: `[{ id, <field>: "value", … }]` — `id` is a hash of the
+  app's id, never the id itself. The next run compares against it; nobody needs to read it.
+- `<key>_changes` (`snapshot_changes`) = `{ changes, runs }` — small, read this one:
+  - `changes`: `[{ change: "added" | "removed" | "changed", record, fields?: [{ field, from, to }] }]`.
+    The first run has none: it saves the starting point. People the app marks deleted or deactivated count as removed.
+  - `runs`: `[{ at, total, added, removed, changed, compared_with }]`, newest first, the last 26.
+
+Field names are the ones Knowledge reads: top-level (`firstName`) and name/value lists as
+`list.Name` (`fields.Department`, `segmentations.Area`). Not sure? Save the job with your best
+guess and `POST /v1/jobs/{id}/run`: a field no record has fails the run with the list of fields
+it does have. Personal data (emails, phones, ID numbers, birth dates, salaries…) is never kept,
+whatever `fields` says.
+
+A run saves nothing — and keeps the last copy — when a page fails, the list is empty, or over a
+fifth of the records (and more than 10) would be gone at once. The job's owner must be able to use
+the connector. Pair it with an AI task an hour later whose instructions say: read json key
+`snapshot_changes` with `json_get`, tell `changes` in plain words (`runs[0].compared_with: null` = first run).
 
 ### EmailSheetSyncConfig
 

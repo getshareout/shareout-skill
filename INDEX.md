@@ -87,6 +87,7 @@ There is no public hosted default — resolve origin or deploy first.
 | Run Python in-browser | [sdk/python.md](sdk/python.md) | [integrations/overview.md](integrations/overview.md) |
 | Scheduled notifications | [api/jobs.md](api/jobs.md) | [api/overview.md](api/overview.md) |
 | Deterministic warehouse/json snapshot refresh | [api/jobs.md](api/jobs.md#querysnapshotconfig) | [agents/crew.md](agents/crew.md), [sdk/connections.md](sdk/connections.md) |
+| Who joined / left / changed in an app connector (Humand people…) each week, no AI | [api/jobs.md](api/jobs.md#connectorsnapshotconfig) | [agents/crew.md](agents/crew.md) |
 | Keep a page's data in sync with a Google Sheet / Excel in Drive (shared link or private file) | [integrations/spreadsheet-sync.md](integrations/spreadsheet-sync.md) | [api/jobs.md](api/jobs.md#publicsheetsyncconfig), [sdk/datasets.md](sdk/datasets.md) |
 | Keep a table up to date by itself (data source query, sheet, file, signed push, HTTP pull) with mapping, upsert by key, schedule · workspace Contacts with consent | [team/synced-tables.md](team/synced-tables.md) | [team/catalog.md](team/catalog.md) |
 | Send a message to Contacts or members (email, WhatsApp, Telegram) — now, at a time, on a cron or from a trigger — confirmed with a tap; replies as `send.replied` | [team/sends.md](team/sends.md) | [team/synced-tables.md](team/synced-tables.md) |
