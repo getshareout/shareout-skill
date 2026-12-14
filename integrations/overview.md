@@ -13,6 +13,7 @@ External service connections via Data Platform and **Teams workspace connectors*
 | Google Ads | [google-ads.md](google-ads.md) | Campaign spend/clicks via pasted OAuth credentials |
 | Facebook Ads | [facebook-ads.md](facebook-ads.md) | Meta Marketing API via pasted access token |
 | Amazon S3 · Supabase · Amazon Redshift · Amazon Aurora | [databases-and-storage.md](databases-and-storage.md) | Bucket files + read-only SQL over HTTPS (IAM key / Supabase token) |
+| Supabase: page data → a Supabase table | [supabase.md](supabase.md) | `table_export` copies a page's table into Supabase for Power BI and other reports |
 | Shopify | [shopify.md](shopify.md) | Products, orders, inventory |
 | Tienda Nube | [tiendanube.md](tiendanube.md) | LATAM e-commerce |
 | Humand | [humand.md](humand.md) | Employees, departments, time off, attendance (read-only, pasted API key) |

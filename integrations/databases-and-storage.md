@@ -16,7 +16,8 @@ Postgres. Those need a raw TCP+TLS socket, and a Worker cannot trust their priva
 (RDS, Supabase pooler). Use Aurora with the Data API, Supabase, or a REST connector.
 
 All four connectors are **read-only**. S3 has no write endpoint; Supabase runs as
-`supabase_read_only_user`. For Redshift and Aurora the database user is the boundary —
+`supabase_read_only_user`. (The one write into Supabase is the `table_export` job, which copies a
+page table into schemas an admin allowed: [supabase.md](supabase.md).) For Redshift and Aurora the database user is the boundary —
 give the connector a read-only login. From pages, `sql.query` on a workspace connector shared
 with the team also runs one read-only statement per call (a single `SELECT` or `WITH … SELECT`);
 anything else answers `403 READ_ONLY_REQUIRED`.

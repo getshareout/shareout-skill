@@ -236,6 +236,7 @@ Realtime editing: docs, boards, multiplayer UI -> sdk.realtime()
 Files: images, PDFs, attachments -> sdk.blobs
 Live external systems: REST, warehouses, Sheets -> sdk.connection / live-data
 A spreadsheet the person keeps editing (Google Sheets, Excel in Drive) -> spreadsheet sync -> sdk.dataset (integrations/spreadsheet-sync.md)
+Rows people enter that a database report must read (Supabase, Power BI) -> sdk.table() + table_export job (integrations/supabase.md)
 ```
 
 ---

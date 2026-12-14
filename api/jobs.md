@@ -52,6 +52,7 @@ Cron schedules run in **UTC**: convert the recipient's local time before sending
 | `sheets_append` | Run one connection query → append the result rows to a connected Google Sheet (a new dated row-set each run) | `SheetsAppendConfig` |
 | `public_sheet_sync` | Copy one tab of a spreadsheet shared as "Anyone with the link" into one of the page's datasets — no Google sign-in | `PublicSheetSyncConfig` |
 | `drive_file_sync` | Copy one tab of a private Google Drive spreadsheet the creator picked in Google into one of the page's datasets | `DriveFileSyncConfig` |
+| `table_export` | Copy one of the page's own tables into a Supabase table ShareOut creates and keeps (upsert by row id, mirror deletes) — the one way ShareOut writes to a database | [`TableExportConfig`](#tableexportconfig) |
 
 Keeping a page in sync with a spreadsheet the person edits? Guide them through
 [integrations/spreadsheet-sync.md](../integrations/spreadsheet-sync.md) (which way, what to
@@ -120,7 +121,7 @@ click, what they will see); the two config sections below are the wire format.
 | `artifact_id` | string | Yes | Associated artifact |
 | `title` | string | No | Short human name shown in the schedules UI (≤200 chars). Strongly recommended — without it the UI synthesizes a generic name. |
 | `description` | string | No | One-line description of what the schedule does and why (≤1000 chars). Shown under the title. |
-| `action` | string | Yes | `email`, `webhook`, `slack`, `discord`, `telegram`, `http_get`, `materialize`, `query_snapshot`, `connector_snapshot`, `sheets_append`, `drive_file_sync`, `public_sheet_sync`, `email_sheet_sync` |
+| `action` | string | Yes | `email`, `webhook`, `slack`, `discord`, `telegram`, `http_get`, `materialize`, `query_snapshot`, `connector_snapshot`, `sheets_append`, `drive_file_sync`, `public_sheet_sync`, `email_sheet_sync`, `table_export` |
 | `trigger_type` | string | No | `cron` (default) or `event` |
 | `schedule` | string | Cron only | Cron expression (required for cron jobs) |
 | `event_type` | string | Event only | Event to trigger on (required for event jobs) |
@@ -682,6 +683,44 @@ GET /v1/workspaces/{workspaceId}/file-imports/sheet-sync
   editor access to the page for the job. `available: false` = this instance has no Google client.
 
 Step by step for an assistant: [integrations/spreadsheet-sync.md](../integrations/spreadsheet-sync.md#private-file).
+
+### TableExportConfig
+
+One of the page's own tables (rows people enter in the page) → a table in the workspace's
+Supabase, so reports reading the database see it. ShareOut creates the target on the first run,
+adds columns for new fields and writes only to tables carrying its comment marker. Full recipe,
+column mapping and errors: [integrations/supabase.md](../integrations/supabase.md).
+
+```typescript
+interface TableExportConfig {
+  connection: string;               // a Supabase workspace connection's name
+  table: string;                    // the page table (manifest sources.tables)
+  target: string;                   // "schema.table", lower case: [a-z_][a-z0-9_]{0,62}
+  mode?: 'mirror' | 'upsert';       // mirror (default) also deletes rows removed on the page
+  allowEmpty?: boolean;             // let an empty page table empty a copy that has rows
+  types?: Record<string, string>;   // new columns: text|numeric|integer|boolean|date|timestamptz|jsonb
+}
+```
+
+```json
+{
+  "artifact_id": "art_abc123",
+  "title": "Copy “items” to reporting.items",
+  "action": "table_export",
+  "trigger_type": "cron",
+  "schedule": "0 * * * *",
+  "config": { "connection": "supabase", "table": "items", "target": "reporting.items" }
+}
+```
+
+- Needs `write_schemas` on the connection to include the target's schema (a workspace admin:
+  `PATCH /v1/workspaces/{id}/connections/{connId}` or MCP `set_supabase_write_access`), a PAT
+  with Database "Read and write", and **Can use and write** on the connection for the job's
+  owner, who must also be able to read the whole page table. Checked on save and every run.
+- `POST /v1/jobs/{id}/run` → `execution.steps`: `read` `{ table, rowCount }`, `write` `{ target, rows,
+  upserted, deleted, created, addedColumns, skippedFields }`.
+- MCP shortcut: `set_table_export` (creates or changes it and runs it once) and
+  `remove_table_export`.
 
 
 ### Weekly Report Email
