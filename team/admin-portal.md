@@ -263,7 +263,7 @@ Workspace admins can list and act on any artifact in the workspace:
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/v1/workspaces/{id}/admin/artifacts` | Governance table (owner, visibility, views, size, perf, paused) |
-| `POST` | `/v1/workspaces/{id}/admin/artifacts/{artifactId}/pause` | `{ "paused": true \| false }` |
+| `POST` | `/v1/workspaces/{id}/admin/artifacts/{artifactId}/pause` | `{ "paused": true \| false }`. `409 PAGE_TAKEN_DOWN` on resuming a page a ShareOut review blocked |
 | `POST` | `/v1/workspaces/{id}/admin/artifacts/{artifactId}/visibility` | `{ "visibility": "private" \| "workspace" \| "public" }` (`unlisted` is a retired legacy alias, still accepted and treated as `public`) |
 | `POST` | `/v1/workspaces/{id}/admin/artifacts/{artifactId}/transfer` | `{ "email": "member@company.com" }` — new owner must already be a workspace member |
 
