@@ -157,6 +157,7 @@ account linked to it does not count).
   | `pages`: `own` \| `all` | `artifacts` |
   | `make_pages`, `create_folders`, `see_people`, `knowledge` | `publish`, `folders`, `people`, `knowledge` |
   | `data_sources`: `none` \| `all` \| names | `connections` (+ `connection_ids`; names of the workspace's shared data sources, from `GET /access-types` → `options.connections`) |
+  | `add_data_sources`: `true`/`false` | `add_connections`: they add their own sources with a key (powerbi, supabase, google-analytics, google-ads, facebook-ads, humand, freshservice), shared only with them until an admin shares it |
   | `menu`: `messages`, `library`, `schedules`, `catalog` → `true`/`false` | `sections`: `messages`, `skills` (AI skills), `automations` (Automations), `catalog`. Only the sections named change |
 
 - **Invites**: one rule decides what is pending — still a member, code unused, not signed in since

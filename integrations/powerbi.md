@@ -19,6 +19,10 @@ Optional `config.impersonated_user` reads as that user (row-level security). **T
 Power BI side: the tenant must allow service principals to use the APIs and the Execute Queries
 REST API, and the app must be in the model's workspace (Member/Contributor, or Viewer + Build).
 
+One connector = one model; add one per model, no limit. Owners/admins add it, and External members when
+their type has `add_connections` (Admin → Member types): theirs starts `restricted`, shared only with
+them, until an admin shares it.
+
 ## Query
 
 - Endpoint `dax.query`: body `{ dax, maxRows? }` → `{ columns, rows }`. Queries start with

@@ -140,7 +140,7 @@ Content-Type: application/json
   Audited as `member.access_type` with `{ from, to }`.
 - What they can see: `GET /v1/workspaces/{id}/access-types` → `types[].permissions`
   (`artifacts` `own|all`, `publish`, `folders`, `people`, `knowledge`, `connections`
-  `none|selected|all` + `connection_ids`, `sections` ⊂ `messages|skills|automations|catalog`).
+  `none|selected|all` + `connection_ids`, `add_connections`, `sections` ⊂ `messages|skills|automations|catalog`).
   Change it (owner/admin): `PUT /v1/workspaces/{id}/access-types/limited`
   `{ "permissions": { "people": true } }` (any subset; unknown field → `VALIDATION_ERROR` + `param`).
   Admins also get `options.sections_off`: menu sections turned off in the workspace (e.g.
