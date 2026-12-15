@@ -87,11 +87,31 @@ signed pushes to one sync in an hour → 429 `RATE_LIMITED`. A full table → 42
 `POST …/{sid}/rotate-secret` (the creator) issues a new secret, recorded in the Activity log.
 Pages following the table live (`sdk.table(name).subscribe`) hear each run's changes.
 
-**Readings from a phone, a watch or a sensor** (one row per reading, sent every few minutes): `kind:
-webhook_push`, `mode: upsert`, `mapping: { keys: ["record_id"] }` (the device's own id for the
-reading), `keep_days: 30`. A batch resent after a timeout — re-signed with a new timestamp — adds no
-row twice (`inserted: 0`); an upsert reads only the rows whose key it brings, not the whole table. A
-409 `REPLAYED` means that exact push already landed: treat it as done.
+### Events
+
+`sync.finished` / `sync.failed` per run; for a sync with key columns, `table.row.inserted`,
+`table.row.updated` (each row's `id` and `changed`: the names of the fields that changed — never
+values) and `table.row.deleted`, 100 rows per event. Read the row itself to act on its values.
+
+## Readings from a phone, a watch or a sensor
+
+An app that sends health readings (heart rate, steps, sleep from a watch through the phone), a
+sensor or a meter, every minute or every hour, into a page table: a **push** sync. Set it up with
+`create_table_source` (REST `POST /v1/workspaces/{id}/table-sources`):
+
+- `kind: webhook_push`, `mode: upsert`, `target: { artifact_id, table }`.
+- `mapping: { keys: ["record_id"] }` — the device's own id for each reading. A batch resent after a
+  timeout or a retry (re-signed with a new timestamp) adds no duplicate rows (`inserted: 0`); an
+  upsert reads only the rows whose key it brings, not the whole table.
+- `keep_days: 30` — keep only the last days of rows. A table holds 100,000 rows: a reading every
+  minute (1,440 a day) fills it in ~70 days, then pushes fail with `TABLE_FULL` and add nothing.
+- The **signing secret** goes only in the sending app: it writes to that one table and nothing else,
+  and rotating it stops the old one at once. MCP and the assistant never show it: the REST answer
+  that creates the sync carries it once, and `POST …/{sid}/rotate-secret` gives a new one.
+- A 409 `REPLAYED` means that exact push already landed: treat it as sent. A 429 means over 600
+  pushes this hour: send fewer, larger batches (up to 5,000 rows, 4 MB).
+
+Signing a push from a shell:
 
 ```bash
 TS=$(date +%s); BODY='{"rows":[{"record_id":"r-1","bpm":72,"at":"2026-12-15T10:00:00Z"}]}'
@@ -99,12 +119,6 @@ SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex |
 curl -sS -X POST "$ORIGIN/v1/workspaces/$WS/table-sources/$SID/push" -H 'Content-Type: application/json' \
   -H "X-ShareOut-Timestamp: $TS" -H "X-ShareOut-Signature: v1=$SIG" --data "$BODY"
 ```
-
-### Events
-
-`sync.finished` / `sync.failed` per run; for a sync with key columns, `table.row.inserted`,
-`table.row.updated` (each row's `id` and `changed`: the names of the fields that changed — never
-values) and `table.row.deleted`, 100 rows per event. Read the row itself to act on its values.
 
 ## Contacts
 
