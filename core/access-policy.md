@@ -315,7 +315,7 @@ Non-SQL providers (Google Sheets, Analytics, Shopify, S3) cannot be scoped, so s
 | Backend | Under an access policy, a scoped viewer… |
 |---------|------------------------------------------|
 | `sdk.table()` | sees only in-scope rows (reads **and** writes filtered; out-of-scope `findById` → 404) |
-| Data Platform — SQL (Snowflake, BigQuery, Supabase, Redshift, Aurora) | may only run queries declared in `access_policy.queries`; otherwise `403 SCOPE_REQUIRED` |
+| Data Platform — SQL (Snowflake, BigQuery, Supabase, Redshift, Aurora, PostgreSQL) | may only run queries declared in `access_policy.queries`; otherwise `403 SCOPE_REQUIRED` |
 | Data Platform — non-SQL (Sheets, GA, Shopify, S3) | blocked (`403 SCOPE_REQUIRED`) — no scope mechanism |
 | `sdk.connection()` (generic connections) | blocked (`403 SCOPE_REQUIRED`) |
 | `sdk.json` | blocked (`403`) — key/value store is owner/editor-only under a policy |

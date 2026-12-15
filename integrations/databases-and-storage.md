@@ -1,6 +1,6 @@
-# Amazon S3, Supabase, Amazon Redshift, Amazon Aurora
+# Amazon S3, Supabase, Amazon Redshift, Amazon Aurora, PostgreSQL
 
-Four workspace platform connectors (`kind: platform`). All run server-side over HTTPS —
+Five workspace platform connectors (`kind: platform`). All run server-side —
 the page never sees a key. Admins add them in **Connectors** (Home) or with the API below;
 **Test** works before saving (`POST /v1/workspaces/{id}/connections/test`).
 
@@ -10,12 +10,17 @@ the page never sees a key. Admins add them in **Connectors** (Home) or with the 
 | `supabase` | One Supabase project's Postgres | Supabase access token | `sql.query` (read-only, enforced by Supabase) |
 | `redshift` | Redshift Serverless workgroup or provisioned cluster | IAM access key | `sql.query` (Redshift Data API) |
 | `aurora` | Aurora PostgreSQL / MySQL cluster | IAM access key + Secrets Manager secret | `sql.query` (RDS Data API) |
+| `postgresql` | Amazon RDS for PostgreSQL or any Postgres reachable from the internet | Database user + password (`basic_auth`) | `sql.query` (verified TLS, read-only transaction) |
 
-**Not supported:** plain (non-Aurora) Amazon RDS for PostgreSQL/MySQL and self-hosted
-Postgres. Those need a raw TCP+TLS socket, and a Worker cannot trust their private CA
-(RDS, Supabase pooler). Use Aurora with the Data API, Supabase, or a REST connector.
+`postgresql` connects only over TLS whose certificate chains to a public CA or Amazon RDS's and
+names the host given (`config.host`: the endpoint, e.g. `….rds.amazonaws.com`, never an IP);
+nothing skips that check. The database must be reachable from the internet (RDS: Publicly
+accessible + security group open), from no fixed address. Supabase hosts are refused: use
+`supabase`. Errors: `POSTGRES_TLS_UNVERIFIED`, `POSTGRES_TLS_REQUIRED`, `POSTGRES_LOGIN_FAILED`,
+`POSTGRES_UNREACHABLE`, `POSTGRES_HOST_NOT_ALLOWED`, `POSTGRES_UNAVAILABLE` (server without the
+Postgres container). Plain RDS for MySQL is not supported.
 
-All four connectors are **read-only**. S3 has no write endpoint; Supabase runs as
+All five connectors are **read-only**. S3 has no write endpoint; Supabase runs as
 `supabase_read_only_user`. (The one write into Supabase is the `table_export` job, which copies a
 page table into schemas an admin allowed: [supabase.md](supabase.md).) For Redshift and Aurora the database user is the boundary —
 give the connector a read-only login. From pages, `sql.query` on a workspace connector shared
@@ -25,6 +30,7 @@ anything else answers `403 READ_ONLY_REQUIRED`.
 ## Create (API)
 
 `credentials.type: "aws_access_key"` → `data: { access_key_id, secret_access_key, session_token? }`.
+PostgreSQL uses `credentials.type: "basic_auth"` → `data: { username, password }`, with `config: { host, port?, database }`.
 Supabase uses `credentials.type: "oauth"` → `data: { access_token: "sbp_…" }`.
 
 ```json
