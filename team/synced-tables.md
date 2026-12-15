@@ -37,6 +37,10 @@ Contacts*. Members of the team only (External members get 403; someone outside t
   field passes through. A row with an empty key or an unreadable value is skipped and counted.
 - **mode** — `replace` (with keys: rows keep their ids, missing ones go), `upsert` (needs keys;
   never deletes), `append`.
+- **keep_days** — `append` or `upsert` into a page table only: keep the rows added in the last N
+  days (1–3650); the hourly tick removes older ones (by when each row was first added, whoever added
+  it; not while paused; only while the creator still edits the page). `null` keeps every row. A table
+  holds 100,000 rows: a push every minute (1,440 a day) fills it in ~70 days, so set ~30. Creator only.
 - **schedule** — 5-field cron in UTC; due syncs start at the next quarter-hour tick
   (`*/15 * * * *` works). None = only when run or pushed.
 - **preset** — `products`, `prices`, `stock`, `customers`, `orders`, `invoices`, `contacts`
@@ -77,8 +81,24 @@ X-ShareOut-Signature: v1=<hex HMAC-SHA256(secret, "<timestamp>.<raw body>")>
 
 Exactly one signature per push. A wrong signature, a timestamp more than 5 minutes off, or another
 workspace's path → 401; the same signed push twice → 409 `REPLAYED` (a push refused with 409
-`CONFLICT` / `PAUSED` may be sent again). The answer has counts and error codes only.
+`CONFLICT` / `PAUSED` may be sent again). The answer has counts and error codes only. Over 600
+signed pushes to one sync in an hour → 429 `RATE_LIMITED`. A full table → 422 with
+`run.errors[0].code: TABLE_FULL` and none of the rows written (set `keep_days`).
 `POST …/{sid}/rotate-secret` (the creator) issues a new secret, recorded in the Activity log.
+Pages following the table live (`sdk.table(name).subscribe`) hear each run's changes.
+
+**Readings from a phone, a watch or a sensor** (one row per reading, sent every few minutes): `kind:
+webhook_push`, `mode: upsert`, `mapping: { keys: ["record_id"] }` (the device's own id for the
+reading), `keep_days: 30`. A batch resent after a timeout — re-signed with a new timestamp — adds no
+row twice (`inserted: 0`); an upsert reads only the rows whose key it brings, not the whole table. A
+409 `REPLAYED` means that exact push already landed: treat it as done.
+
+```bash
+TS=$(date +%s); BODY='{"rows":[{"record_id":"r-1","bpm":72,"at":"2026-12-15T10:00:00Z"}]}'
+SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
+curl -sS -X POST "$ORIGIN/v1/workspaces/$WS/table-sources/$SID/push" -H 'Content-Type: application/json' \
+  -H "X-ShareOut-Timestamp: $TS" -H "X-ShareOut-Signature: v1=$SIG" --data "$BODY"
+```
 
 ### Events
 
