@@ -26,7 +26,9 @@ prefer boxes over page anchors (anchors are listed on the certificate, not stamp
    published version rendered to PDF (A4, its print CSS), or a PDF from Files copied as it is (up
    to 10 MB and 100 pages, no password: `422 NOT_A_PDF` / `PDF_ENCRYPTED` / `PDF_TOO_LONG`); its SHA-256
    is recorded. Nothing is sent. A page is sent only by its owner or editors (`403 PAGE_EDIT_REQUIRED`):
-   the PDF is made with all of the page's data, as its owner sees it.
+   the PDF is made with all of the page's data, as its owner sees it. A page's Knowledge sections are the
+   exception: the copy has the "Only the team sees this part" note where each is, and the draft comes back
+   with `notices: ["knowledge_sections_left_out"]` — tell the person before sending.
 2. `POST /v1/envelopes/{id}/send` — a confirmation (kind `envelope_send`, action key
    `envelope.send`) sealed with the document hash and the people. The sender (or an owner or
    admin) approves it in ShareOut; then each person who signs or approves gets their own link by
