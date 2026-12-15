@@ -342,7 +342,7 @@ A saved view is a named path through the graph, for a question the team asks abo
 POST   views          {"name": "tasks", "on": "Person", "path": [{"relation": "has role"}, {"relation": "responsible in"}], "returns": "Procedure"}
 POST   views/preview  {"on": "Person", "path": [...], "returns": "Procedure", "entity": "{entityId}"}   # try it, nothing saved
 GET    views          # every saved view (members)
-GET    views/{name}?entity={entityId}&limit=20   # run it on one entity (members)
+GET    views/{name}?entity={entityId}&limit=20   # run it on one entity (members); &confirmed_only=1 = only what the team confirmed
 PUT    views/{name}   {...}   # change it (a body `name` renames), or save it
 DELETE views/{name}
 ```
@@ -352,6 +352,21 @@ DELETE views/{name}
 - Running a view on an entity of another type is `400` (`param: entity`). Removing a type a view uses is `409` until the view is removed. Removing a view changes nothing Knowledge learned.
 
 **With a person, one question at a time:** which type it is for ("People"), what it should show ("their procedures"), through which connections ("through their role") — read the sentence back ("For each Person, show Procedure reached through has role → responsible in"), run it on one example first (`views/preview`, or MCP `knowledge_edit_rules` `preview_view`) and save it only when they agree. To answer such a question later, run the view (`GET views/{name}?entity=`, MCP `knowledge_view`, `sdk.knowledge.view`) instead of walking the connections yourself.
+
+## Show a thing on a Markdown page (Knowledge sections)
+
+Off until the operator turns on the feature `knowledge.page_sections` for the workspace (otherwise `403 FEATURE_DISABLED`). A Markdown page shows one thing's saved view, or its connections, live for each reader; the page holds one line, never the rows.
+
+```http
+DELETE /v1/artifacts/{pageId}/knowledge-sections/{sectionId}             # stop showing (any page editor)
+POST   /v1/artifacts/{pageId}/knowledge-sections/{sectionId}/show-again  # undo
+```
+
+- Adding a section is not offered to agents yet: don't add one, and never paste a thing's rows into a page to stand in for it. A page that shows one holds a line like `<!-- shareout:knowledge-section ps_… · knowledge -->` on its own line; keep it where it is when you edit the page.
+- Members (and External members whose type includes Knowledge) see what the team confirmed, on every step, filtered to what they may open; anyone else sees "Only the team sees this part". A publish that drops a line the live page had gets it back under its heading (`warnings` says so). It replaces a list there only when every line of that list is one of the section's rows and nothing else (no sub-item, no note under an item); otherwise the line goes in before the list and nothing of the page's text is dropped. The source editor refuses it (`409 SECTION_LINE_REMOVED`). To remove a section, stop showing it, then delete its line.
+- Stopping: any page editor or a workspace owner/admin. `show-again`: whoever stopped it, for 7 days, or an owner/admin who edits the page (`403 NOT_EDITOR` otherwise); a section ShareOut stopped itself (the page went to the trash and was restored) by anyone who edits the page.
+- Merging the thing moves its sections to the one kept (the older section stays when the page showed both); renaming a view moves them too; a view a page shows can't be removed or moved to another type (`409`); a page trashed, purged or moved to another workspace stops showing its sections. The rows are not part of the page's text (page search, downloads and AI summaries miss them).
+- MCP: `knowledge_edit_entity` actions `stop_showing` / `show_again` (`page`, `section`).
 
 ## What a saved view still misses: coverage and the fix queue (owners and admins)
 
@@ -593,7 +608,7 @@ Claude, ChatGPT and Claude Code connected through the [MCP connector](../integra
 | `knowledge_reindex` | `POST …/knowledge/reindex` (owner/admin, or instance admin); without ids, call it again until nothing is left; `check_only: true` = `GET …/knowledge/status` per-source progress (the 40 most recently changed sources, and how many more; `offset` reads the next 40) |
 | `knowledge_get` | `GET …/knowledge/files/{path}` — one note in full with its `source_artifacts` (title + link) |
 | `knowledge_from_artifact` | `GET …/knowledge/from/{artifactId}` — the notes learned from one page |
-| `knowledge_view` | `GET …/knowledge/views/{name}?entity=` — run a saved view on one thing (by name or id); `knowledge_rules` lists the views, `knowledge_edit_rules` `add_view` / `preview_view` / `remove_view` defines them (owner/admin) |
+| `knowledge_view` | `GET …/knowledge/views/{name}?entity=` — run a saved view on one thing (by name or id; `confirmed_only: true` = only what the team confirmed); `knowledge_rules` lists the views, `knowledge_edit_rules` `add_view` / `preview_view` / `remove_view` defines them (owner/admin) |
 | `knowledge_coverage` | `GET …/knowledge/views/{name}/coverage` (owner/admin) — how far a saved view reaches and what blocks the rest; no `view` when there is only one ([above](#what-a-saved-view-still-misses-coverage-and-the-fix-queue-owners-and-admins)) |
 | `knowledge_suggestions` | `GET …/knowledge/views/{name}/suggestions?kind=pair\|same` (owner/admin) — one proposal per item with the exact `knowledge_edit_entity` merge that fixes it |
 | `knowledge_company_map` | `GET …/knowledge/company-map` — the processes by band with their counts, coverage, top gaps, sources and where the person asking is |
