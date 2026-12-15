@@ -144,7 +144,7 @@ Content-Type: application/json
   Change it (owner/admin): `PUT /v1/workspaces/{id}/access-types/limited`
   `{ "permissions": { "people": true } }` (any subset; unknown field → `VALIDATION_ERROR` + `param`).
   Admins also get `options.sections_off`: menu sections turned off in the workspace (e.g.
-  `messages` when Messages is off) — don't offer those. `messages` also needs `people`.
+  `messages` when Messages is off) — don't offer those. `messages` does not need `people`: without it they write only to people who already messaged them or shared a page with them.
 - Denials because of their type say `403 LIMITED_ACCESS` with a hint: ask a workspace admin. That
   includes a workspace page their type keeps from them (`GET /v1/artifacts/{id}`), schedules,
   automations and the publish-approvals queue. Someone's private page stays `403 FORBIDDEN`, a

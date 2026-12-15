@@ -13,7 +13,7 @@ Every way in uses the same rules:
 
 ## Rules
 
-- Both people are **internal, active members** of the workspace. External members (client portal guests), service accounts (workspace agent tokens) and disabled users can neither send nor receive. Nobody can message themselves.
+- Both people are **internal, active members** of the workspace. External members count only when their type includes Messages: without "see people" they write only to people who already messaged them or shared a page with them (`/messages/people` lists just those), and any internal member can write to them. Client portal guests, service accounts (workspace agent tokens) and disabled users can neither send nor receive. Nobody can message themselves.
 - Conversations belong to one workspace; the same two people in two workspaces have two separate conversations.
 - `artifact_id` is accepted only for a page in that workspace that the **sender** can open.
 - At most 4000 characters per message; 120 messages per sender per hour across every surface (429 `RATE_LIMITED`).
