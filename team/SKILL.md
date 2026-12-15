@@ -78,7 +78,7 @@ authors' access. On a SQL source an admin can also choose **which tables** each 
 date from a data source query, a spreadsheet, a file, a signed push, an HTTP address or another
 table — mapping, key columns, `replace` / `upsert` / `append`, a cron schedule
 (`/v1/workspaces/{id}/table-sources`, MCP and assistant `list_table_sources` / `create_table_source`
-/ `run_table_source`). Contacts carry consent per channel, are restricted by default and every read
+/ `run_table_source` / `get_table_source_secret`). Contacts carry consent per channel, are restricted by default and every read
 is audited (`/v1/workspaces/{id}/contacts`, MCP and assistant `list_contacts` / `upsert_contacts`).
 Details: [synced-tables.md](synced-tables.md).
 

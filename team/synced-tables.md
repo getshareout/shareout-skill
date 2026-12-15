@@ -106,8 +106,11 @@ sensor or a meter, every minute or every hour, into a page table: a **push** syn
 - `keep_days: 30` — keep only the last days of rows. A table holds 100,000 rows: a reading every
   minute (1,440 a day) fills it in ~70 days, then pushes fail with `TABLE_FULL` and add nothing.
 - The **signing secret** goes only in the sending app: it writes to that one table and nothing else,
-  and rotating it stops the old one at once. MCP and the assistant never show it: the REST answer
-  that creates the sync carries it once, and `POST …/{sid}/rotate-secret` gives a new one.
+  and a new one stops the old one at once. It never goes into a chat. For a person: call
+  `get_table_source_secret` (MCP and the assistant) and hand them the link it returns — they open it
+  signed in, tap Confirm, and the page shows a new secret once with a Copy button. Never ask them to
+  paste it into the chat. For a developer with a token: the REST answer that creates the sync carries
+  it once, and `POST …/{sid}/rotate-secret` gives a new one.
 - A 409 `REPLAYED` means that exact push already landed: treat it as sent. A 429 means over 600
   pushes this hour: send fewer, larger batches (up to 5,000 rows, 4 MB).
 
