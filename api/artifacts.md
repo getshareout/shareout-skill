@@ -149,7 +149,7 @@ Ship each page as its own file in `files[]` and keep `entrypoint` on the home pa
 }
 ```
 
-- Link between pages with **relative** hrefs (`procedures/intake.html`, `../index.html`). Absolute links to the same artifact (`/a/{slug}/…`) also stay inside the viewer; links to another artifact open it in its own tab.
+- Link between pages with **relative** hrefs (`procedures/intake.html`, `../index.html`). Absolute links to the same artifact (`/a/{slug}/…`) also stay inside the viewer; links to another artifact open it in the same tab in the viewer (its own tab on Home); add `target="_blank"` for a new browser tab.
 - Deep link to a page with `?page=<path>`: `$ORIGIN/a/{slug}/?page=procedures/intake.html` (Home shows it as `#a/{slug}/procedures/intake.html`). The viewer URL follows the page being read.
 - `GET /v1/artifacts/{id}` returns `pages` (the live version's HTML files, entrypoint first) and `entrypoint` when there are 2 or more.
 - Every publish replaces the whole file set, so send all pages each time.
