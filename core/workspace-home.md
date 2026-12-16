@@ -63,7 +63,7 @@ A **bell** in the top bar (left of your avatar) opens a right-docked panel — s
 | **Action item** | Action items assigned to you with a due chip — **Done** / **Reopen** |
 | **Activity** | Comments, replies, shares, access requests, failed runs, metric alerts, **metric watches**, **stale data**, **unused-page cleanup**, files emailed to the workspace inbox, and unwatched **page builds** from **Needs you** — × dismisses one |
 
-**Opening the bell marks every activity item in it as read**: the client posts all their ids to `POST /v1/home/dismiss-event` (`markViewed` in client-script/notifications.ts), the badge drops them at once, and they show under **Seen** next time — and leave Home's **Needs you** too. The **Mark all read** button is therefore hidden in practice. Approvals stay until decided; action items until marked **Done**.
+**Opening the bell marks every activity item in it as read**: the client posts all their ids to `POST /v1/home/dismiss-event` (`markViewed` in client-script/notifications.ts), the badge drops them at once, and they show under **Seen** next time — and leave Home's **Needs you** too. The **Mark all read** button is therefore hidden in practice. Approvals stay until decided; action items until marked **Done**; a data source that is down (`source_down`, [../team/activity-feed.md](../team/activity-feed.md)) until it reads well, with no ×.
 
 Badge count = pending approvals you can decide + unread activity items + open action items. Dismiss via `POST /v1/home/dismiss-event` (`{ "eventId" }` or `{ "eventIds": [] }`). See [../team/api.md](../team/api.md#home-activity).
 

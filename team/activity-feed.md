@@ -30,6 +30,8 @@ Each row is a single event the viewer should act on:
 
 Failed **job or crew runs** (`run` kind) are promoted into Needs You at query time even though successful runs appear only in Pulse.
 
+A scheduled job that couldn't read its data source because the source didn't answer or didn't take the key has one `run` row with `source_down: true`: its last failed run. Dismissing it does nothing: it goes when any job reads the source well, or when the job is paused. Only people who can use the source get it, the latest 30 at most; on other failed runs, people who can't use the source get `error: null`, and when the run doesn't say its source (deleted, renamed, the page's own, or a run from before this) only whoever made the job, owners and admins get `error`. A rejected query (400) or a rate limit (429) is an ordinary failed run; so are BigQuery's quotas, answers too large and tables that aren't there (403 and 404), and any failure of a source with `credentialScope: per_user`. The source itself says `failingSince` ([data-source-access.md](data-source-access.md)).
+
 A comment that names you is classified as `mention`, not `comment`/`reply`, so turning
 the general comment stream down does not silence being named.
 

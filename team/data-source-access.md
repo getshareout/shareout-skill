@@ -93,7 +93,8 @@ curl -s -X DELETE "$ORIGIN/v1/workspaces/$WS/connections/$CONN/access/grants/$GR
 ```
 
 `GET …/connections` and `…/connections/catalog` add `access: { general, general_level, my_level }`
-per source; `GET …/access` adds `can_change_general` (owners/admins). Errors: `DATA_SOURCE_FORBIDDEN`
+and `failingSince` per source (ISO, or `null`): since when it doesn't answer, or doesn't take its key,
+for the scheduled jobs that read it. Its data on pages is that old: reconnect it, then run the job; `GET …/access` adds `can_change_general` (owners/admins). Errors: `DATA_SOURCE_FORBIDDEN`
 (can't manage it; or general access / the switch from a manager who isn't an admin), `SELF_SHARE`
 (yourself, or a share that includes you), `PERSON_NOT_FOUND` (one answer for no account, a client or
 guest, someone outside), `VALIDATION_ERROR` (`manage` for an External member), `GROUP_NOT_FOUND`,
