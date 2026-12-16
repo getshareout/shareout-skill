@@ -549,6 +549,7 @@ Owners and editors hide the whole header, or single buttons in it, from ShareOut
 | `hide_data` | `false` | No **Data** pill or Data sources panel |
 | `hide_follow` | `false` | No **Follow a number** in the name's menu |
 | `hide_favorite` | `false` | No favorite star |
+| `hide_back` | `false` | No back arrow to ShareOut on the left (signed-in visitors); the page's name moves to the edge. For pages that have their own way back |
 
 A missing key means shown. `PUT` replaces the whole value, so send every key you want to keep:
 
