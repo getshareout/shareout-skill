@@ -106,7 +106,7 @@ group and the level).
 
 ## Tables chosen per person
 
-On a SQL source (BigQuery, Snowflake, Supabase, Redshift, Aurora) an owner or admin can set
+On a SQL source (BigQuery, Snowflake, Supabase, Redshift, Aurora, PostgreSQL) an owner or admin can set
 **table access** to `restricted`: each listed table then needs its own grant to a person or group
 (`use`), the source's own shares no longer reach its tables, and owners and admins see every table.
 Default `all` (today's behaviour: whoever can use the source uses every table).

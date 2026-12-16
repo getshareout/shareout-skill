@@ -58,7 +58,7 @@ const sdk = await ShareOut.create();
 const conns = await sdk.platform.connections();
 const wh = conns.find((c) => c.name === 'warehouse');
 
-// Supabase, Redshift, Aurora — same call, same shape: { columns, rows }
+// Supabase, Redshift, Aurora, PostgreSQL — same call, same shape: { columns, rows }
 const { data } = await sdk.platform.execute('redshift', 'sql.query', {
   connectionId: wh.id,
   params: { body: { sql: 'select region, sum(revenue) as revenue from sales group by 1', maxRows: 5000 } },

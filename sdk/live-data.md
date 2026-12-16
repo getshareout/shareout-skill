@@ -168,7 +168,7 @@ declared in `access_policy.queries`, by name: `execute(endpointId, { query: '<na
 See [../core/access-policy.md](../core/access-policy.md).
 
 On a **workspace** data source shared with the team (one credential for everyone), SQL providers
-(BigQuery, Snowflake, Redshift, Aurora, Supabase) run **one read-only statement** per call — a
+(BigQuery, Snowflake, Redshift, Aurora, Supabase, PostgreSQL) run **one read-only statement** per call — a
 single `SELECT` or `WITH … SELECT` — for every viewer, the page's owner included; comments and a
 trailing `;` are removed before it runs. Anything else answers `403 READ_ONLY_REQUIRED`: keep what
 a page writes in its own stores (tables, JSON). `provider(id).prepare(…)` answers `mode: 'proxy'`
