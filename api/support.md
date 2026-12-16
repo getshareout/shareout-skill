@@ -194,7 +194,7 @@ moves the ticket to `pending`; the requester answering moves it back to `open`.
 
 ## Platform email-gateway ingest (internal)
 
-Trusted mail gateways (e.g. AgentsEmail) can mirror inbound support mail without a user
+Currently disabled: with a valid key the route answers `404`; without one, `403`. Trusted mail gateways (e.g. AgentsEmail) could mirror inbound support mail without a user
 session:
 
 ```
