@@ -6,6 +6,12 @@ Page Pilot is an opt-in in-page GUI agent for published artifacts. Viewers give 
 
 Built on the open-source `page-agent` library (MIT, alibaba/page-agent), served self-hosted at `/sdk/page-pilot.js`. LLM calls are proxied server-side — no API key in the browser — and billed to the workspace under usage mode `'pilot'`.
 
+## The viewer confirms every action
+
+Every click, typed text and chosen option waits in a bar on the page with **Do it** / **No**
+(es: **Hacerlo** / **No**). Reading and scrolling don't ask; there is no option to turn it off.
+Don't build flows that expect an unattended run, and don't promise the viewer the agent acts alone.
+
 ## Enabling Page Pilot
 
 Page Pilot is **off by default**. Enable it per-artifact via the agent admin config endpoint (owner or editor auth — session or API token):

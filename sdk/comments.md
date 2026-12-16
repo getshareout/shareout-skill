@@ -246,8 +246,9 @@ Followers (an `artifact` follow) and collaborators hear about new versions with 
 ## Ask the AI from a comment
 
 A comment containing `@AI` (or `@IA` / `@ShareOut`) by the artifact's owner or an editor
-runs the page editor: it publishes a new version and replies in the same thread with
-what changed. Others get a reply saying edit access is needed. Counts against the daily
+runs the page editor: it leaves the change as a draft and replies in the same thread with
+what changed and a **Review and publish** link (`/ai-draft/…`). It goes live only when the
+owner or an editor presses Publish there, signed in; never tell anyone it is live before that. Others get a reply saying edit access is needed. Counts against the daily
 publish limit and storage quota. Not for file comments.
 
 ## Examples
