@@ -98,7 +98,7 @@ Remove: `DELETE $ORIGIN/v1/workspaces/$WS/domains/$DOMAIN_ID` (stops serving at 
 | `code` | Meaning |
 |---|---|
 | `HOSTNAME_TAKEN` | Live on another workspace. Only that workspace can release it. |
-| `HOSTNAME_CLAIMED` | Another workspace has an unverified claim (< 7 days old). |
+| `HOSTNAME_CLAIMED` | Another workspace has an unverified claim (< 7 days old). The `hint` gives a `TXT` record that proves the domain is yours: add it in DNS, then add the domain again. |
 | `HOSTNAME_NOT_ALLOWED` | The instance's own hostnames, workers.dev, etc. |
 | `DOMAIN_NOT_ACTIVE` | Primary needs an `active` domain. |
 | `DOMAIN_LIMIT` | 10 per workspace (whole-workspace and one-page domains together). |
