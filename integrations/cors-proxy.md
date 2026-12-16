@@ -75,7 +75,7 @@ await fetch(`/v1/data/${artifactId}/proxy/config`, {
 | `allowed_hosts` | string[] | null | Whitelist (null = all) |
 | `blocked_hosts` | string[] | null | Blocklist |
 | `cache_ttl` | number | 300 | Cache seconds (0-3600) |
-| `max_requests_per_minute` | number | 100 | Rate limit (1-1000) |
+| `max_requests_per_minute` | number | 100 | Rate limit (1-1000); one network address gets at most half |
 
 ## Constraints
 
