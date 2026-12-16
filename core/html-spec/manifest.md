@@ -46,7 +46,7 @@ interface SourceProvenance {
   refresh?: string;          // "daily 12:00 UTC" | "manual" | "live"
   as_of?: string;            // date/time the snapshot reflects
   freshness_sla?: string;    // "24h" | "2d" | "PT6H": stale after this (default: 2× the refresh schedule)
-  replication?: { build?: string; publish?: string; credentials?: string; notes?: string };
+  replication?: { build?: string; publish?: string; notes?: string };
 }
 
 interface TableColumn {

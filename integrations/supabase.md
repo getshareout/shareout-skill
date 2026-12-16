@@ -17,8 +17,9 @@ reads from the database. Do it in this order; each step names who can do it.
 
 1. **Connection** (workspace owner/admin, or an External member allowed to add sources).
    Supabase PAT from **Account → Access Tokens**, scoped to the project, with
-   **Database → Read and write**. `add_connection` / `POST /v1/workspaces/{id}/connections`,
-   then `test_connection`. A read-only token works for queries but every copy fails with
+   **Database → Read and write**. The person types it on the Connectors screen
+   (MCP `add_connection` gives the link; developers: `POST /v1/workspaces/{id}/connections`) and
+   presses **Test**. A read-only token works for queries but every copy fails with
    *This token cannot write to that project*.
 2. **The page** (anyone who can create pages). A page table with declared fields and a grid.
    `write: "collaborator"` limits writing to the owner and people with Can edit on the page;

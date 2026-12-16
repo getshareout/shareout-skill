@@ -76,14 +76,10 @@ Run this before every publish. If a box can't be honestly ticked, it's not done.
 
 ## Then publish → verify → fix
 
-Pipe the payload to `curl` (Cloudflare blocks Python `urllib` with `403 error code: 1010`). See [Publishing](../SKILL.md#publishing). Read back the advisory `editor_readiness` profile and share the one-line summary with the user — treat it as guidance, not a gate.
+With the ShareOut connector: `publish_artifact`. Over the REST API: see [Publishing](../SKILL.md#publishing). Read back the advisory `editor_readiness` profile and share the one-line summary with the user — treat it as guidance, not a gate.
 
-Then verify the published page and look at its screenshots:
-
-```bash
-curl -sS -X POST "$ORIGIN/v1/artifacts/$ID/verify" -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{}'
-```
+Then verify the published page and look at its screenshots: `verify_artifact` in the connector,
+`POST /v1/artifacts/{id}/verify` over the REST API.
 
 Fix every `error` (each has `where` and a `hint`), then the warnings, publish again and
 verify again until `status` is `pass`. See [../api/verify.md](../api/verify.md).

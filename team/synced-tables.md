@@ -28,7 +28,7 @@ Contacts*. Members of the team only (External members get 403; someone outside t
 | `sheet` | `{ link }` (shared as *Anyone with the link*), `{ drive_file_id }` (picked with Google's drive.file consent) or `{ spreadsheet_id }` (the creator's Google sign-in); `sheet` = tab |
 | `file` | `{ blob_id, sheet? }` — an uploaded Excel or CSV of the workspace |
 | `webhook_push` | `{}` — the REST answer carries `secret` once (never MCP or the assistant: `POST …/{sid}/rotate-secret` gives a new one to whoever sets up the sender); rows arrive at `POST …/table-sources/{sid}/push` |
-| `http_pull` | `{ url (https), rows_path?, format?: json\|csv, auth_header? }` + top-level `secret` (the header's value, stored encrypted) |
+| `http_pull` | `{ url (https), rows_path?, format?: json\|csv, auth_header? }` + top-level `secret` (the header's value, stored encrypted). REST API only: MCP `create_table_source` takes no key, so there an address that needs one is added as a REST API data connector and read with `connection_query` |
 | `table` | `{ shared_table }` or `{ artifact_id, table }` — another table the creator can read |
 
 - **mapping** — `columns: [{ from, to, type, required }]` (types `string`, `number`, `integer`,

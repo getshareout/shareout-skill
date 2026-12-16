@@ -58,13 +58,15 @@ const urgent = await sdk.platform.execute('freshservice', 'tickets.filter', {
 
 Every internal member can read Freshservice from the workspace assistant (web, Telegram,
 Slack) and from the MCP connector (Claude, ChatGPT…) once an admin ticks **AI** on the
-connector card. Tools: `list_connections` (`readable: true`), then `read_connector` — without
-`endpoint` it lists the endpoints, with `endpoint` + `query` / `path` it returns
-`{ data, total, next_page }`. Same gates as Humand: AI switch per connector, per-workspace
+connector card. `list_connections` shows `readable: true`. Over MCP each endpoint is its own
+tool (`freshservice_list_tickets`, `freshservice_filter_tickets`…; all in
+[mcp-connector.md](mcp-connector.md)); the web assistant uses `read_connector` with `endpoint` +
+`query` / `path`. Both return `{ data, total, next_page }`. Same gates as Humand: AI switch per connector, per-workspace
 query limit, external members excluded.
 
 ```json
-{ "connection": "freshservice", "endpoint": "tickets.filter", "query": { "query": "status:2 AND group_id:12" } }
+// freshservice_filter_tickets
+{ "connection": "freshservice", "query": "status:2 AND group_id:12" }
 ```
 
 ## Knowledge

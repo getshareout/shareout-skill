@@ -5,7 +5,10 @@ semantic model through the executeQueries REST API, on an Azure AD app (client c
 Server-side only; the page never sees the secret. Read-only by construction (executeQueries
 cannot write). Docs: /integrations/powerbi/ · /es/integrations/powerbi/
 
-## Create (API or MCP `add_connection`)
+## Create
+
+By chat, MCP `add_connection` gives the person the link to the Connectors screen, where they type the
+keys and press **Test**. Over the REST API:
 
 ```json
 { "name": "modelo_ventas", "kind": "platform", "provider": "powerbi",
@@ -15,7 +18,7 @@ cannot write). Docs: /integrations/powerbi/ · /es/integrations/powerbi/
 ```
 
 Optional `config.impersonated_user` reads as that user (row-level security). **Test** first:
-`POST /v1/workspaces/{id}/connections/test` (or MCP `test_connection`) runs `EVALUATE ROW("ok", 1)`.
+`POST /v1/workspaces/{id}/connections/test` runs `EVALUATE ROW("ok", 1)`.
 Power BI side: the tenant must allow service principals to use the APIs and the Execute Queries
 REST API, and the app must be in the model's workspace (Member/Contributor, or Viewer + Build).
 

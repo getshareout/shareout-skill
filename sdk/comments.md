@@ -105,7 +105,7 @@ react(id: string, emoji: string): Promise<ReactionResult>
 
 List, reply and single-comment responses include a `reactions` summary scoped to
 the viewer: `{ "👍": { count: 2, mine: true } }`. Reaction changes broadcast over
-the real-time channel as a `comment:reaction` event. Over REST, `POST /v1/data/{id}/comments/{commentId}/reactions {"emoji":"👍"}` accepts a session cookie or a Bearer API token (the token's user is the reactor; a token user is also the comment author on create).
+the real-time channel as a `comment:reaction` event. Over REST, `POST /v1/data/{id}/comments/{commentId}/reactions {"emoji":"👍"}` works for a signed-in person (who becomes the reactor; a token user is also the comment author on create).
 
 ## Query Builder
 
@@ -178,7 +178,6 @@ const comment = await sdk.comments.add({
 
 ```http
 PATCH /v1/data/{artifactId}/comments/{commentId}/assign
-Authorization: Bearer {token}
 Content-Type: application/json
 
 { "assignee": "alice@example.com", "dueAt": "2026-07-15T00:00:00Z" }
@@ -186,7 +185,7 @@ Content-Type: application/json
 
 Clear the assignment by passing `"assignee": null` (also clears `dueAt`).
 
-**Auth:** signed-in user (session cookie or Bearer API token). Permitted callers: comment author, artifact owner, current assignee, or anyone with **comment access** — an owner or collaborator (across linked accounts), an internal member of the artifact's workspace when it is workspace- or public-visible, or a `comment` grant. A view-only grant or a signed-in stranger on a public page does not qualify.
+**Auth:** a signed-in person. Permitted callers: comment author, artifact owner, current assignee, or anyone with **comment access** — an owner or collaborator (across linked accounts), an internal member of the artifact's workspace when it is workspace- or public-visible, or a `comment` grant. A view-only grant or a signed-in stranger on a public page does not qualify.
 
 **Errors:** `400 ASSIGNEE_NOT_FOUND` — email is not a workspace member or collaborator.
 
@@ -201,7 +200,6 @@ GET /v1/data/{artifactId}/comments?assignee=alice@example.com
 
 ```http
 PATCH /v1/data/{artifactId}/comments/{commentId}/resolve
-Authorization: Bearer {token}
 Content-Type: application/json
 
 { "resolved": true }
@@ -233,7 +231,6 @@ Approve a version — a record shown in Details and History, not a publish gate:
 
 ```http
 POST /v1/home/approvals
-Authorization: Bearer {token}
 Content-Type: application/json
 
 { "artifactId": "art_…", "versionId": "ver_…", "approved": true }

@@ -131,7 +131,8 @@ rows (1 000 per read), a dataset file up to 500 MB, hourly is the finest refresh
 With **AI** switched on for the connector (Connectors card → AI checkbox, or `set_connection_ai` over MCP; owners and admins):
 
 - `query_connection` runs read-only `SELECT`s on `supabase`, `redshift` and `aurora` like Snowflake/BigQuery.
-- `browse_storage` lists folders (`action: "list"`, `prefix`) and reads files (`action: "read"`, `key`) on `s3`.
+- On `s3`, MCP `list_storage_files` (`prefix`) lists folders and `read_storage_file` (`key`) reads one file;
+  the web assistant does both with `browse_storage`.
 - `list_connections` reports `queryable` (SQL) and `files` (S3) per connector.
 
 Crews, materialize and scheduled snapshots use `queryConnectionAny`, which accepts the

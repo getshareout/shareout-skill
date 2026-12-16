@@ -42,8 +42,8 @@ Always:
   Data page, `GET …/connections`, catalog entries derived from it, search, the assistant's snapshot,
   MCP `list_connections` — and using it anyway answers `403 DATA_SOURCE_FORBIDDEN`: "You don't
   have access to this data source — ask a workspace admin." (`LIMITED_ACCESS` when an External
-  member's type is the reason.) The connector tools (`query_connection`, `browse_storage`,
-  `read_connector`) and catalog entries answer it exactly like one that doesn't exist. Changes apply
+  member's type is the reason.) The connector tools (`query_connection`, the S3 file tools and
+  the app tools such as `humand_list_users`) and catalog entries answer it exactly like one that doesn't exist. Changes apply
   on the next request (up to ~60 s in other regions).
 
 ## Pages: viewer ∩ authors

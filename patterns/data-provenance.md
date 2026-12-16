@@ -39,7 +39,7 @@ Every `sources.{connections,json,tables}` entry takes optional provenance fields
         "replication": {
           "build": "python build_scorecard.py",
           "publish": "node publish_scorecard.mjs",
-          "credentials": "path/to/warehouse-credentials.json (Snowflake key-pair)"
+          "notes": "Runs on the team's Snowflake connector; ask the data team for access"
         },
         "default": [{ "company_id": "c1", "act": 42 }]
       }
@@ -58,7 +58,7 @@ Every `sources.{connections,json,tables}` entry takes optional provenance fields
 | `refresh` | Cadence in words (`daily 12:00 UTC`, `manual`, `live`) |
 | `as_of` | Date/time the snapshot reflects — whatever refreshes the data must rewrite it on every run |
 | `freshness_sla` | Oldest the data may get before viewers see **may be out of date** (`24h`, `2d`, `PT6H`). Without it: twice the refresh job's schedule, else twice what `refresh` says, else a week |
-| `replication` | `{ build, publish, credentials, notes }` — how to rebuild from scratch |
+| `replication` | `{ build, publish, notes }` — how to rebuild from scratch, and who to ask for access (never a key, or where one is kept) |
 
 All optional, all backward-compatible. Keep `default` too — it powers editor preview.
 
@@ -168,7 +168,7 @@ job config — `tables`/`columns`/`filters` are resolved from the snapshot when 
 - [ ] Every connection/dataset declares `description` + `query` (+ `tables`)
 - [ ] `refresh` + `as_of` set so viewers know how fresh the data is (`freshness_sla` when the
       tolerance isn't twice the schedule)
-- [ ] `replication.{build,publish,credentials}` filled — the KEY "how to rebuild" answer
+- [ ] `replication.{build,publish,notes}` filled — the KEY "how to rebuild" answer
 - [ ] Each chart/table tagged `data-shareout-source` or mapped in `feeds`
 - [ ] Open the page's **Data** button: every source has a label, a freshness line and the elements it feeds
 - [ ] Crew/job deliveries pass `source` to `notify_send`

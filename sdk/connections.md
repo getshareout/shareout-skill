@@ -5,7 +5,7 @@ optionally **materialize** the result into a durable dataset or table. Access vi
 `sdk.connection(name)`. Connections are defined once (artifact- or workspace-scoped)
 with encrypted credentials; the artifact references them by name.
 
-> **Teams workspaces:** Connectors can be **shared** (one team token) or **per-user** (each member saves their own token). See [../team/workspace-connections.md](../team/workspace-connections.md).
+> **Teams workspaces:** Connectors can be **shared** (one account for the team) or **per-user** (each member connects their own account in ShareOut). See [../team/workspace-connections.md](../team/workspace-connections.md).
 
 > **Artifact authors:** If the dashboard queries live data on page load, read
 > [live-data.md](live-data.md) first (sandbox auth, `ShareOut.create()`, response

@@ -6,7 +6,7 @@ Think of it as a boutique studio intake: understand the *why* and *who* before t
 
 ## The flow
 
-1. **Check workspace knowledge first.** If the artifact belongs to a workspace, pull its context files before anything else — house style, brand voice, data notes, and connectors live there and **override the defaults below**. Fetch `GET /v1/skill?workspace={slugOrId}` (Bearer token) for the bundled `workspace-context.md`, or read context files directly (`GET /v1/workspaces/{id}/context/{name}`, entry defaults to `index.md`). See [../team/workspace-context.md](../team/workspace-context.md). Personal (non-workspace) artifacts skip this.
+1. **Check workspace knowledge first.** If the artifact belongs to a workspace, pull its context files before anything else — house style, brand voice, data notes, and connectors live there and **override the defaults below**. With the connector, `knowledge_search` and `get_my_skills` bring them; over the REST API, `GET /v1/skill?workspace={slugOrId}` bundles `workspace-context.md` and `GET /v1/workspaces/{id}/context/{name}` reads one file (entry defaults to `index.md`). See [../team/workspace-context.md](../team/workspace-context.md). Personal (non-workspace) artifacts skip this.
 2. **Discovery — ask before building.** Establish why, who, what data, what-after-publish, and which design system. See [discovery.md](discovery.md). Don't generate until these are answered (or deliberately inferred — see *Adaptive depth*).
 3. **Design choice.** Pick the design language: ShareOut default, workspace house style, or a bespoke elevated look. See [design-choice.md](design-choice.md).
 4. **Lock the stack.** Clean, separated files (`index.html` + `styles.css` + `app.js` + assets) on a fixed, platform-safe combo — all references **relative** so it works when published. Do not improvise the architecture. See [stack.md](stack.md).
@@ -15,7 +15,7 @@ Think of it as a boutique studio intake: understand the *why* and *who* before t
 7. **Decide placement.** Which workspace, folder, and visibility. Personal artifacts default to no folder; Teams artifacts can be foldered. See [../api/folders.md](../api/folders.md) and [../team/folders.md](../team/folders.md).
 8. **Build from a skeleton.** Start from a known-good base, never a blank file. See [blueprint.md](blueprint.md).
 9. **Self-QA gate.** Run the pre-ship checklist. Do not publish until it passes. See [pre-ship.md](pre-ship.md).
-10. **Publish.** Pipe the payload to `curl` (Cloudflare blocks Python `urllib` with `403 error code: 1010`). See [Publishing](../SKILL.md#publishing) and [../api/artifacts.md](../api/artifacts.md). Share the one-line `editor_readiness` summary the publish returns.
+10. **Publish.** `publish_artifact` with the connector. Over the REST API, see [Publishing](../SKILL.md#publishing) and [../api/artifacts.md](../api/artifacts.md). Share the one-line `editor_readiness` summary the publish returns.
 
 ## Decision record
 

@@ -34,7 +34,7 @@ signed URLs expire (~5 min download / ~15 min upload).
 
 **Uploads from the browser** (artifact iframe, `Origin` header present) route through a
 **Worker-proxied** upload URL so CORS works in the sandbox (`Origin: null` cannot
-presign-PUT to R2). The SDK sends `Authorization: Bearer …` on that proxied PUT. Server/
+presign-PUT to R2). The SDK sends the page session by itself on that proxied PUT. Server/
 CLI callers without an `Origin` header still use presigned PUT straight to R2 when configured.
 
 - `upload()` picks the right path automatically — just `await sdk.blobs.upload(file)`.

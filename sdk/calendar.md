@@ -35,7 +35,7 @@ A page can show its owner's free times and take bookings on the owner's Google C
 
 1. Connect the calendar: `GET /v1/workspaces/{ws}/calendar` returns `connect_url`. The owner opens it in the browser,
    signed in to ShareOut, and allows both permissions (see when I'm busy; keep bookings in a "ShareOut" calendar).
-2. Turn bookings on for the page, as the owner (their page session, or their own ShareOut token; not an Agent token):
+2. Turn bookings on for the page, as the owner, signed in on the page (agents can't do this step):
 
 ```js
 await sdk.calendar.enable({

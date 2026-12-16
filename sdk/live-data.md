@@ -25,7 +25,7 @@ via `postMessage`.
 
 | Approach | Works in sandbox? |
 |----------|-------------------|
-| `await ShareOut.create()` + SDK methods | **Yes** — SDK sends `Authorization: Bearer …` |
+| `await ShareOut.create()` + SDK methods | **Yes** — SDK sends the page session by itself |
 | `fetch(…/v1/data/…, { credentials: 'include' })` | **No** — cookies are not sent from the iframe |
 | `new ShareOut()` at top-level script (no await) | **Racey** — token may arrive after init |
 
@@ -253,12 +253,12 @@ If you target an older SDK, run warehouse queries sequentially or upgrade the wo
 |-----|----------------------|----------------|----------------------------------------|
 | `sdk.json` / `sdk.table()` | Yes (scoped by access policy) | Yes | Yes (same as viewer rules) |
 | `sdk.connection().query/fetch` (shared workspace generic) | **No** | Yes | **No** |
-| `sdk.connection().query/fetch` (`credentialScope: per_user`) | **No** | Yes (own token) | Yes (own token via `my-credentials`) |
+| `sdk.connection().query/fetch` (`credentialScope: per_user`) | **No** | Yes (own account) | Yes (once they connect their own account) |
 | `sdk.platform` (shared, not private) | **No** | Yes | Yes |
 
 Live connection queries are **not** available to password-only viewers — they never hold a ShareOut user identity. For **public** dashboards, use **materialize** so reads come from dataset/table, not live credentials.
 
-Per-user workspace connectors return `403` with `code: "CREDENTIALS_REQUIRED"` until the member calls `PUT /v1/workspaces/{id}/connections/{connectionId}/my-credentials`. Full Teams guide: [../team/workspace-connections.md](../team/workspace-connections.md).
+Per-user workspace connectors return `403` with `code: "CREDENTIALS_REQUIRED"` until the member connects their own account on ShareOut's Connectors screen (send them there; never ask for their key). Full Teams guide: [../team/workspace-connections.md](../team/workspace-connections.md).
 
 For **public dashboards** that must work for any viewer, use **materialize**:
 

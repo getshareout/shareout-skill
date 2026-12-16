@@ -47,13 +47,15 @@ and from the MCP connector (Claude, ChatGPT…) once an admin ticks **AI** on th
 connector card. Tools:
 
 - `list_connections` → the Humand connector shows `readable: true`.
-- `read_connector` with only `connection` → the endpoint list (`id`, `path_params`, `paged`).
-- `read_connector` with `endpoint`, `query`, `path` → `{ data, total, next_page }`. Answers
+- MCP: one tool per endpoint (`humand_list_users`, `humand_list_time_off_requests`…; all in
+  [mcp-connector.md](mcp-connector.md)), each with its own parameters → `{ data, total, next_page }`. Answers
   over ~50 KB keep the first items of the list and say `truncated`; ask for a smaller
   `limit` or the next page.
+- Web assistant: `read_connector` with `endpoint`, `query`, `path`; without `endpoint` it lists them.
 
 ```json
-{ "connection": "humand", "endpoint": "timeOff.requests", "query": { "fromDate": "2026-11-01", "limit": 200 } }
+// humand_list_time_off_requests
+{ "connection": "humand", "fromDate": "2026-11-01", "limit": 200 }
 ```
 
 Same gates as the SQL tools: AI switch per connector, per-workspace query limit, external

@@ -131,7 +131,6 @@ For cron jobs and multi-recipient sends, use REST API:
 
 ```http
 POST /v1/jobs
-Authorization: Bearer so_xxx
 
 {
   "artifact_id": "art_abc123",

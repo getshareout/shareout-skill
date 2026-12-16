@@ -1,7 +1,7 @@
 {
   "name": "shareout-skill",
-  "version": "2.102.0",
-  "updated_at": "2026-12-15T19:00:00Z",
+  "version": "2.103.0",
+  "updated_at": "2026-12-16T20:30:00Z",
   "skill_endpoint": "/v1/skill",
   "parts": {
     "deploy/SKILL.md": {

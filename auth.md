@@ -10,6 +10,7 @@ agent gets that key depends on where it runs — pick the first row that fits:
 | claude.ai, Claude Desktop, ChatGPT | **The ShareOut connector** — add `$ORIGIN/mcp` as a custom connector | The user signs in once in the browser; no key is ever shown in chat. Recommended |
 | Claude Code, a CLI, scripts | **Device login** ([below](#log-in-with-google-device-login)) or a **personal key** from `$ORIGIN/home?view=connect` | Save it to `~/.shareout/credentials` (`chmod 600`) |
 | ChatGPT Custom GPT (Actions) | Import `$ORIGIN/openapi.agent.json`, auth type *API key → Bearer*, paste a personal key into the GPT's settings | Keys go in the Action settings, never in the conversation |
+| An MCP client that only takes a static header | `Authorization: Bearer so_…` on `$ORIGIN/mcp` (a personal key) | Workspace agent tokens (`sot_`) are refused there. The connector's own sign-in gives an ordinary `so_` key that lasts 1 hour and also works on the REST API |
 | No account and none wanted | `POST /v1/auth/create-account` (anonymous, if the instance allows it) | Anonymous accounts publish **privately** until an email is linked |
 
 Rules for the agent: never paste a key or `device_code` back to the user, never ask them to
