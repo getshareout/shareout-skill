@@ -502,7 +502,8 @@ connector's job title that is a Role of its own, a person learned twice), is `kn
 then `knowledge_suggestions` (owners and admins): one proposal at a time, merge with
 `knowledge_edit_entity` only after a yes. How the company works — its processes, who works in
 each, their procedures and systems, what is missing, where the person asking is — is
-`knowledge_company_map`; `knowledge_process_board` opens one process and `knowledge_explore`
+`knowledge_company_map` (`only: "my_pending"` for "what is missing on my side?",
+`only: "not_systematized"` for "what still runs on Excel or by hand?"); `knowledge_process_board` opens one process and `knowledge_explore`
 lists people, profiles, documents or systems with every group's count. What may be done to a
 thing, by whom and from which state to which is `knowledge_actions` ("may this person do X now?": pass
 `person`, `object`, `state`); owners and admins write it with `knowledge_edit_actions`. For Knowledge to learn from a connected
