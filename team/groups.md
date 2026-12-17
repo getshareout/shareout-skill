@@ -1,7 +1,7 @@
 # Groups of people
 
 A **group** is a named set of people in one workspace ("Finance", "HR", "Sales"). Owners and
-admins make them in **Admin → Groups**; then a folder, a page or a file is shared with the whole
+admins make them in **Admin → Groups**, members in **Groups** in the sidebar; then a folder, a page or a file is shared with the whole
 group at once, and everyone in it — now and later — can open it. Take someone out of the group and
 they stop seeing what the group was given (they stay in the workspace).
 
@@ -10,6 +10,19 @@ Spanish UI: **Grupos**, "Compartir con personas o grupos".
 A **data source** can be shared with a group too (Data → the source → **Who can use this**, or
 `POST /v1/workspaces/{id}/connections/{connId}/access/grants` with `group_id`): everyone in the
 group can use it at the level given. See [data-source-access.md](data-source-access.md).
+
+## Who makes and changes groups
+
+- **Owners and admins**: every group of the workspace.
+- **Members**: make groups and change (rename, delete, add or take out people, see who is in it and
+  what is shared with it) only the ones they made (`created_by`). They list every group's name, to
+  share with it.
+- **External members**: the same only when their member type has `people` ("See the workspace's
+  people"); without it, `403 LIMITED_ACCESS`.
+- A group with no creator (made before members could make groups, or its creator left) stays with
+  owners and admins.
+- Why: adding someone to a group gives them everything shared with it, so nobody but its creator or
+  an admin changes a group (`403 GROUP_NOT_YOURS`).
 
 ## Who can be in a group
 
@@ -43,23 +56,28 @@ group can use it at the level given. See [data-source-access.md](data-source-acc
 
 ## In the app
 
-- **Admin → Groups** (owners and admins): list with how many people each group has, **New group**
+- **Admin → Groups** (owners and admins), **Groups** in the sidebar (members, and External members
+  with People: the groups they made can be changed, the rest show as "Made by someone else"): list with how many people each group has, **New group**
   (name + pick people), open a group to see its people and what is shared with it, **Add people**,
   take one person out (Undo for a few seconds), **Rename**, **Delete group** (asks first).
-- **A folder → Who has access**: owners and admins pick a group in **Share with** instead of an
+- **A folder → Who has access**: whoever manages the folder and may see the workspace's people picks a group in **Share with** instead of an
   email. Shares show as "Group of N".
-- **A page → Share**: owners and admins type a group's name in "Add people or groups"; the groups a
+- **A page → Share**: anyone who can share the page (owner, editors, workspace owners and admins)
+  and may see the workspace's people types a group's name in "Add people or groups"; the groups a
   page is shared with show under its people, with × to stop sharing.
 
 ## REST
 
-All owner/admin only (`requireWorkspaceRole 'admin'`): a member gets `403 INSUFFICIENT_ROLE`, an
-External member `403 LIMITED_ACCESS`, anyone else `403 FORBIDDEN`. Errors use the standard envelope
+Owners and admins: every group. Members (and External members with `people`): `GET` the list and
+`POST` a new group; the per-group routes only on groups they made, `403 GROUP_NOT_YOURS` otherwise
+(checked before `404`, so an id says nothing). An External member without `people` gets
+`403 LIMITED_ACCESS`, anyone outside the workspace `403 FORBIDDEN`. At most 50 groups per member
+(`409 GROUP_LIMIT`; admins have no cap). Errors use the standard envelope
 (`success: false, error, code, hint`).
 
 | Method | Path | Body / answer |
 | --- | --- | --- |
-| `GET` | `/v1/workspaces/{id}/groups` | `{ groups: [{ id, name, description, source, member_count, created_at, updated_at }] }` |
+| `GET` | `/v1/workspaces/{id}/groups` | `{ groups: [{ id, name, description, source, member_count, created_by, can_manage, created_at, updated_at }] }` (`can_manage`: the caller may change it and see its people) |
 | `POST` | `/v1/workspaces/{id}/groups` | `{ name, description?, user_ids?, emails? }` → `201 { group, added, skipped }`. `409 GROUP_NAME_TAKEN` (names are unique per workspace, any case) |
 | `GET` | `/v1/workspaces/{id}/groups/{groupId}` | `{ group, members: [{ user_id, email, name, role, access_type, added_at }], shares: [{ grant_id, resource_type, resource_id, name, capability, expires_at }] }` |
 | `PATCH` | `/v1/workspaces/{id}/groups/{groupId}` | `{ name?, description? }` → `{ group, changed }` |
@@ -76,7 +94,8 @@ POST $ORIGIN/v1/workspaces/{id}/share-person
 ```
 
 `group_id` takes the group's id or its name. `resource_type`: `folder`, `file` or `artifact`.
-Admins, and for a folder whoever manages it; no external-sharing entitlement is needed (everyone in a
+Admins; for a folder whoever manages it; for a page (`artifact`) its owner and editors when they may
+see the workspace's people (any group, theirs or not). No external-sharing entitlement is needed (everyone in a
 group is in the workspace). `404 GROUP_NOT_FOUND` names no group of this workspace. The admin grants
 API takes `subject_type: "group"` too (`POST /v1/workspaces/{id}/grants`).
 
@@ -90,11 +109,13 @@ Who has access: `GET /v1/workspaces/{id}/grants?resource_type=folder&resource_id
 share with the group's name (`subject_type: "group"`); a page's `GET /v1/artifacts/{id}/collaborators`
 carries `groups: [{ grant_id, group_id, name, member_count, capability }]` when it is shared with any —
 only for its owner, its editors and workspace owners/admins (a viewer never sees the groups).
-Revoke any share with `DELETE /v1/workspaces/{id}/grants/{grantId}`.
+Revoke any share with `DELETE /v1/workspaces/{id}/grants/{grantId}` (a page's group share: the same
+people who may give it).
 
 ## By chat
 
-MCP (owners and admins):
+MCP (owners and admins on every group; members, and External members with People, on the groups
+they made — another's answers `GROUP_NOT_YOURS`, say so and offer to make their own):
 
 - `list_groups` — the groups and their size; with `group`, its people and what is shared with it
   (with the grant ids `revoke_share` takes).
@@ -108,8 +129,10 @@ MCP (owners and admins):
 The workspace assistant has `list_groups` and `edit_group` in its **groups** toolkit, and its
 `share_artifact` / `unshare_artifact` take `group` (a name or id) instead of `emails`: a page of the
 workspace shared with the group (view, nobody is emailed), or no longer. Owners and admins of the
-page's workspace only (the page's owner or editor is not enough), as `share_with_person`; anyone
-else gets the answer they would get without groups, so the groups stay private. Every change shows
+page's workspace, and the page's owner or editor when they may see the workspace's people, as
+`share_with_person`; anyone else gets the answer they would get without groups, so the groups stay
+private. `list_groups` marks the groups a member did not make (`mine: false`): they can share with
+them, not change them. Every change shows
 a card to confirm first (taking people out, deleting and stopping a share in red).
 
 Ask one question at a time: which group (or a new one, and its name), then who is in it, then what

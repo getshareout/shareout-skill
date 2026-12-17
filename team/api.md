@@ -161,18 +161,20 @@ On self-host, `limit` is typically unlimited / unset — do not invent seat payw
 
 ### Groups
 
-Named sets of members and External members, managed by owners and admins (Admin → Groups), to
-share folders, pages and files with a team at once. Owner/admin only on every route.
+Named sets of members and External members, to share folders, pages and files with a team at
+once. Owners and admins run every group; members (External members only with `people`) list every
+group's name, make groups and run the ones they made — `403 GROUP_NOT_YOURS` on another's, at most 50
+each (`409 GROUP_LIMIT`).
 
 | Method | Endpoint | Notes |
 | --- | --- | --- |
-| `GET`, `POST` | `/v1/workspaces/{id}/groups` | List (with `member_count`); create `{ name, description?, user_ids?, emails? }` → `201 { group, added, skipped }`, `409 GROUP_NAME_TAKEN` |
+| `GET`, `POST` | `/v1/workspaces/{id}/groups` | List (with `member_count`, `created_by`, `can_manage`); create `{ name, description?, user_ids?, emails? }` → `201 { group, added, skipped }`, `409 GROUP_NAME_TAKEN` |
 | `GET`, `PATCH`, `DELETE` | `/v1/workspaces/{id}/groups/{groupId}` | Read (people + what it can open), rename, delete (its shares go too) |
 | `POST` | `/v1/workspaces/{id}/groups/{groupId}/members` | Add `{ user_ids?, emails? }` (≤ 100) → `{ added, already, skipped }` |
 | `DELETE` | `/v1/workspaces/{id}/groups/{groupId}/members/{userId}` | Take one person out |
 | `POST` | `/v1/workspaces/{id}/groups/{groupId}/members/remove` | Take several out `{ user_ids?, emails? }` |
 
-Share with a group: `POST /v1/workspaces/{id}/share-person` `{ group_id, resource_type: "folder"|"file"|"artifact", resource_id, capability }`.
+Share with a group: `POST /v1/workspaces/{id}/share-person` `{ group_id, resource_type: "folder"|"file"|"artifact", resource_id, capability }` (a page: also its owner and editors who may see the workspace's people).
 Full guide: [groups.md](groups.md).
 
 `POST /v1/workspaces` creates a workspace. Each person gets one free one: a second answers
