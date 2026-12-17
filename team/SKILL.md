@@ -57,6 +57,8 @@ For people outside the team (a consultant, an agency) use **External members**
 `set_member_role` take it too). They see only their own pages and what is shared with them,
 plus what the admin turns on in **Admin → Member types** (`GET`/`PUT /access-types`, MCP
 `get_member_types` / `set_member_types`). Ask one question at a time: are they part of the team or outside it?
+To turn on more for ONE External member only (e.g. seeing the workspace's people), use
+`extra_permissions` on `PATCH /members/{userId}` or `set_member_role` — it only adds to their type.
 Details: [api.md → External members](api.md#external-members).
 
 To share with a whole team at once, owners and admins make **groups** of members and External

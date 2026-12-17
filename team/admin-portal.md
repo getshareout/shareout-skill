@@ -138,6 +138,7 @@ account linked to it does not count).
 | "Resend Pedro's invite" / "cancel it" | `resend_invite` / `revoke_invite` (`email`) | MCP: the agent confirms / `confirm_token` · assistant: a card (cancel is red) |
 | "What can External members see?" | `get_member_types` | — (a read) |
 | "Let External members see every page" | `set_member_types` | MCP: `confirm_token` · assistant: a card with each setting before → after |
+| "Let only Ana see the workspace's people" (one External member, not all) | `set_member_role` (`email`, `extra_permissions`: `{ "people": true }`; `null` clears) — MCP only; the assistant points to Admin → Members → Extra permissions | MCP: `confirm_token`, with each setting before → after for that person only |
 | "What is public? Is anything waiting for my approval?" | `get_publishing`: the policy, requests waiting for the person and on others, pages public now | — (a read) |
 | "Turn off public links" / "Require 2 approvals" | `set_publishing_policy` (`policy`, `approvals_required`) | MCP: `confirm_token` · assistant: a card |
 | "Approve the request for the price list" / "Reject it" | `decide_publish_approval` (`approval`, `decision`) | MCP: `confirm_token` · assistant: a card (approve is red) |
