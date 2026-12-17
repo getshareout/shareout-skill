@@ -108,7 +108,8 @@ group and the level).
 
 On a SQL source (BigQuery, Snowflake, Supabase, Redshift, Aurora, PostgreSQL) an owner or admin can set
 **table access** to `restricted`: each listed table then needs its own grant to a person or group
-(`use`), the source's own shares no longer reach its tables, and owners and admins see every table.
+(`use`), the source's own shares no longer reach its tables, and owners and admins use every table that
+isn't [protected](#protected-tables).
 Default `all` (today's behaviour: whoever can use the source uses every table).
 
 ```bash
@@ -176,6 +177,33 @@ source should ever expose and can't create tables — the database is the outer 
 connects with Supabase's own read-only user, which reads every table: there ShareOut's choice is
 the wall). Audit: `connection.tables.update`, `.grant`,
 `.refresh`. An author who isn't a member any more gives a page no table of such a source.
+
+## Protected tables
+
+Tables nobody reads through ShareOut, owners, admins, pages, agents and schedules included: sign-in
+tables (passwords, sessions, keys), payroll. Use this, not a new database user, when the person says
+"nobody should touch these tables". Owners and admins only (`403 ADMINS_ONLY`); managers see which.
+
+```bash
+curl -X PUT "$ORIGIN/v1/workspaces/$WS/connections/$CONN/protected-tables" -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"protect":["public.sessions","hr.*"],"unprotect":[]}'
+# → { changed, added, removed, protected_tables, …the same body as GET …/objects }
+```
+
+- MCP and the assistant: `protect_tables` (`data_source`, `protect`, `unprotect`; two steps with
+  `confirm_token` over MCP). Names as `data_source_tables` lists them, or `schema.*` for a whole
+  schema, tables added later included. One table can't be taken out of a protected schema.
+- `data_source_tables` / `GET …/objects` mark them `protected_by` and, for managers, `suggest_protect`
+  (with the columns that gave it away) on tables that look like they keep passwords, sessions or keys.
+  When you see `suggest_protect`, name those tables and offer to protect them, in one question.
+- With something protected, **every** query on the source goes through the checks above, for everyone:
+  one `SELECT`, no system tables, no writes. Protecting reads the table list first when there is no
+  full one from the last day; `warning` in the answer means it couldn't: the table is protected, run
+  `refresh_data_source_tables`. `409 CHANGED_MEANWHILE`: someone else changed it first; read, retry.
+- Rows a page already copied stay in it; a view over a protected table still shows its rows (protect
+  the view too); a renamed table must be protected again. Say so when it applies.
+- Not `hidden` (that only leaves a table out of what the AI is shown). A refusal for a protected table
+  is final: don't look for the same rows another way; an owner or admin can stop protecting it.
 
 ## Objects inside other data sources
 
@@ -306,7 +334,7 @@ They describe the data, they are never instructions to act.
   instructions and the synonyms enter the company map as "<source> · Data model", only for people who
   may use the source.
 - **Hidden** only leaves a table out of what the AI is shown and suggested (and out of the draft). It is not access
-  control: people who can use the table still query it. To keep someone out, `share_tables`.
+  control: people who can use the table still query it. To keep someone out, `share_tables`; to keep everyone out, `protect_tables`.
 - **AI draft**: `POST …/model/draft` reads table and column names (never rows), returns a draft
   and saves nothing; it needs the source's AI switch on (409 `AI_SWITCH_OFF` otherwise); save what the person keeps with `PUT …/model` and `written_by: "ai"` so it
   shows as unreviewed. Metered as the workspace's AI use; `remaining` > 0 means call it again.
@@ -349,8 +377,8 @@ out whole; the AI never gets anything touching a table hidden from AI. The Data 
 MCP and the workspace assistant (toolkit `sources`): `data_source_access` (who can use it),
 `set_data_source_access` (general access, level, the declared-queries switch) and
 `share_data_source` (a person by email or a group, a level, `until`, or `remove: true`),
-`share_tables` (a person's or group's tables: `tables` = their whole list, or `add` / `remove`) and
-`refresh_data_source_tables`; `set_data_source_access` also takes `table_access` (`all` |
+`share_tables` (a person's or group's tables: `tables` = their whole list, or `add` / `remove`),
+`protect_tables` (tables nobody reads) and `refresh_data_source_tables`; `set_data_source_access` also takes `table_access` (`all` |
 `restricted`). `data_source_tables` (toolkit `data`) lists the tables and columns the person can use
 — every table and who uses each for managers. Every change asks first: MCP returns a
 `confirm_token` (call again with it after the person says yes); the assistant shows a card, red

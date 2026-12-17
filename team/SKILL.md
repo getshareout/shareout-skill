@@ -73,7 +73,8 @@ and write**) or only the people and groups chosen, with **Can manage** for those
 manage; a restricted source is not shown to anyone else, and a page runs with the viewer's and its
 authors' access. On a SQL source an admin can also choose **which tables** each person or group uses
 (`table_access`, `…/objects`; MCP and assistant `data_source_tables` / `share_tables` /
-`refresh_data_source_tables`): every query there is checked first. Details:
+`refresh_data_source_tables`), and which tables **nobody** reads, themselves included
+(`…/protected-tables`, `protect_tables`): every query there is checked first. Details:
 [data-source-access.md](data-source-access.md).
 
 **Synced tables and Contacts:** a page table, a shared table or the workspace Contacts kept up to
