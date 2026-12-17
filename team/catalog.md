@@ -241,6 +241,29 @@ column: the restriction applies to rows before they are aggregated. A metric wit
 refuses a scoped viewer (`403 SCOPE_REQUIRED`) rather than answer with every row. Internal
 members are not scoped.
 
+### Combine metrics
+
+One query can combine 2 to 4 metrics of the same data source, lined up by period (a grain all
+have) and by the dimensions asked for: `POST /v1/workspaces/{id}/catalog/metrics/join` with
+`{ metrics: [ids], grain, by, from, to, where }`. A dimension a metric lacks is brought in through
+the table relationships in the data model, only when many-to-one or one-to-one. Answer: `rows`
+(`period`, the dimensions, then one value per metric id) and `metrics` (provenance of each);
+owners/admins also get `sql`. Refused before running: `422 GRAIN_INCOMPATIBLE` (it would double-count:
+metrics with and without time, no shared grain, a one-to-many or many-to-many join),
+`422 DIMENSION_NOT_SHARED` (no relationship reaches it), `400 METRIC_JOIN_SOURCES` (different
+sources). Each metric is checked as if run alone. `GET …/catalog/metrics/{id}` also returns
+`lineage` (`columns` it reads, and `tables` when the caller may use all of them). Which metrics read
+a table: [data-source-access.md](data-source-access.md#lineage).
+
+### Power BI measures
+
+`source: { connection: conn_…, measure: "Total sales" }` with `type: model_measure` runs a measure
+of a Power BI model; Power BI evaluates the DAX. `GET /v1/workspaces/{id}/catalog/model-measures?connection=conn_…`
+returns each visible measure with `metric_id` (if registered) or `file { path, content }` to
+`PUT` to `/catalog/files`. Optional `time.dimension` and `dimensions[].column` are model columns
+(`Calendar[Date]`, `'Sales regions'[Region]`). No `measure`, `filters` or `scope_field` keys, no
+scoped viewers, at most 120 periods per run. The "sql" shown to admins is DAX.
+
 ## Auto-seed
 
 `POST /v1/workspaces/{id}/catalog/seed` creates a `kind: source` entry for every workspace
@@ -324,6 +347,12 @@ Both return `{ enabled: false }` when the workspace has no catalog — treat the
 hint, not a gate. Prefer `status: certified` entries and say who certified them when you
 cite a number; warn the user before building on `status: deprecated` or an entry that
 `changed_since_certification`; respect `PII.*` tags.
+
+Run a metric from the assistant or MCP with **`query_metric`** `{ metric?, metrics?, grain?, by?, from?,
+to?, where? }`: without `metric` it lists the metrics this person may see, with it it runs one
+and returns the rows with their provenance and `reads` (tables and columns read); `metrics: [2–4 ids]` combines them. A metric over a connector needs that connector
+switched on for AI, and never reaches a table the person can't use. Notes on what each table
+means live with the source: [data-source-access.md](data-source-access.md#data-model).
 
 ## The Catalog lens (humans)
 

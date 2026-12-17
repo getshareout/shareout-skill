@@ -124,9 +124,40 @@ POST /v1/jobs
 The Worker runs the query off the serving path and rewrites the extract; reads stay
 direct-from-R2. See [../api/jobs.md](../api/jobs.md) for the job API.
 
+## Catalog metrics
+
+When the workspace's data catalog defines the number, call the metric instead of writing SQL in the page: same definition, certification and table access as the catalog and the assistant.
+
+```javascript
+const r = await sdk.connection('warehouse').metric('metric.revenue', {
+  grain: 'month',              // day | week | month | quarter | year
+  groupBy: 'channel',          // dimension name(s)
+  filters: { country: ['AR'] },
+  from: '2026-01-01',          // optional; default is a recent window
+});
+r.rows;    // [{ period, channel, value }]
+r.status;  // 'certified' | 'draft' — show it next to the number
+```
+
+- The name is the data source the metric is defined on; find metric ids and dimensions in the catalog.
+- The reader must be a signed-in team member (not External). The reader and every author of the page need the source and the metric's tables; a metric the reader can't see is `NOT_FOUND`.
+- Never returns SQL. In the editor preview `rows` is empty.
+
+Several metrics at once (2 to 4, same data source) come back side by side, lined up by period and `groupBy`:
+
+```javascript
+const j = await sdk.connection('warehouse').metric(['metric.revenue', 'metric.orders'], {
+  grain: 'month', groupBy: ['channel'], from: '2026-01-01',
+});
+j.rows;     // [{ period, channel, 'metric.revenue': 1200, 'metric.orders': 34 }]
+```
+
+Returns a `MetricJoinResult` (rows keyed by metric id); one string still returns a `MetricResult`. Calls `POST /v1/data/{artifactId}/connections/{name}/metrics`. Refused before running: `GRAIN_INCOMPATIBLE` (it would double-count), `DIMENSION_NOT_SHARED`, `METRIC_JOIN_SOURCES`. Each metric follows its own access rules.
+
 ## Notes / limits
 
 - `materialize` is **owner-only**.
+- Catalog `metric()` calls are not owner-only (see above).
 - Live `query`/`fetch` is **owner-only** (viewers with artifact password cannot proxy credentials).
 - Server-side `query` (and scheduled refresh) supports generic `rest_api` connections
   today; for warehouses use the `rows` push form or platform `_internalFetch` — see [live-data.md](live-data.md).
