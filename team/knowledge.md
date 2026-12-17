@@ -188,8 +188,13 @@ GET    rules                     ·  POST rules {"kind": "rule", "text": "…"} 
 DELETE rules/{id}
 GET    discarded                 ·  POST discarded/restore {"kind": "entity", "key": "…"}     # kind: entity | relation | fact | qualifier
 GET    history?entity={id}       ·  POST history/{entryId}/undo                # an entry with "undoable": true
+DELETE history/{entryId}/text                     # erase for good the text that entry keeps: ask the person first
 ```
 
+- **Text is never cut.** One over its limit (name 120, description 2000, fact value 200, rule 500) is `400` with `reason: "too_long"`, `param`, `limit` and `length`, and nothing is saved: shorten it with the person, don't trim it yourself.
+- **Editing a description someone wrote:** read `entities/{id}`, send `descriptionVersion` (its `entity.descriptionVersion`) with your `description`. If it changed since, `409` with `reason: "description_changed"` and `current: { description, descriptionVersion }`: show both texts, ask which one stays, send again with the new version.
+- **Bringing text back:** a `history` entry with `before` keeps the description, facts and other names an update, merge or discard replaced; `POST history/{id}/undo` puts them back. On a discard (its id is `history` in `GET discarded`) the thing itself returns, without its connections, confirmed or not as it was. `back_for` on the entry says who will read it: `workspace` (everyone who uses Knowledge, External members included) or `same_readers`. Tell the person that and bring it back after a yes. `409` with `reason: "cannot_come_back"`: it can't return there, whatever the cause; offer them the text to copy. An entry `text.aside` is text from a thing nobody had confirmed, moved to the history when its sources changed. `409` with `reason: "name_unusable"` on a create or rename: pick another name; `discarded/restore` only lets Knowledge learn it again.
+- **Erasing a kept text:** `DELETE history/{id}/text` removes it for good (what the thing says now stays). It can't be undone: say which text goes and do it only after a yes.
 - A rename keeps the old name as an alias, so files that still use it land on the same entity.
 - Creating or renaming onto a name another entity already goes by is `409 CONFLICT`, with a `suggestion` to merge instead.
 - A learned fact that disagrees with the team's value is shown next to it, never in its place. Confirming a learned fact makes it the team's value.
