@@ -384,6 +384,33 @@ Never paste a thing's rows into a page to stand in for a section. A page that sh
 - MCP: `knowledge_edit_entity` actions `show_on_page` (`page`, `mode`, `view`/`heading`, `preview_id`, `decisions`, `run_id` optional for undo, `heading` to pick which one), `stop_showing` (`restore_text`) / `show_again` (`page`, `section`).
 - Removing a view pages show: `409 VIEW_IN_USE` with `shown_on` and `pages` (the names of those you can open): stop showing it there first. A page sent for signature has the team-only note where each section is: the envelope comes back with `notices: ["knowledge_sections_left_out"]`; tell the person before sending (if the signer must see those rows, write them into the page first).
 
+## A page's text in a Knowledge entry
+
+A Markdown page's text can be shown, and edited, in the Knowledge entry it is about. The text lives
+in the page: the entry reads it live, so an edit in either place is the same text. Same feature as the
+sections above (`knowledge.page_sections`, off by default): where it is off, `GET …/texts` answers
+`{"enabled": false}`, the rest `403 FEATURE_DISABLED`, and the MCP tools are not listed.
+
+```http
+GET    /v1/workspaces/{id}/knowledge/entities/{entityId}/texts                        # the linked text, from pages the caller may open
+GET    /v1/workspaces/{id}/knowledge/entities/{entityId}/texts?page={pageId}          # that page's parts, numbered, with its version
+POST   /v1/workspaces/{id}/knowledge/entities/{entityId}/texts {"artifact_id":"…","version":3,"sections":[0,1]}   # no sections = all
+PUT    /v1/workspaces/{id}/knowledge/entities/{entityId}/texts/{linkId} {"text":"…","text_version":"…"}            # "check":true saves nothing
+GET    /v1/workspaces/{id}/knowledge/entities/{entityId}/texts/{linkId}/versions      # what it said in the page's last 20 versions
+POST   /v1/workspaces/{id}/knowledge/entities/{entityId}/texts/{linkId}/bring-back {"version":2,"text_version":"…"}
+POST   /v1/workspaces/{id}/knowledge/entities/{entityId}/texts/{linkId}/keep          # follow a renamed heading
+DELETE /v1/workspaces/{id}/knowledge/entities/{entityId}/texts/{linkId}               # or …/texts?page={pageId}
+```
+
+- A part is a heading and what is under it up to the next heading of any level (text before the first heading is the start of the page). Send a part's whole text, without its heading; a heading inside it is `422 HEADING_IN_TEXT` (add it on the page).
+- Never copy the linked text into the entry's description, a fact or another page: some people can read the entry and not the page.
+- `409 TEXT_CHANGED` (`current.text`, `current.text_version`): someone changed it. Show the person both texts, ask which stays, and save again with the new `text_version`.
+- `state`: `ok`; `renamed` (recognized by its text, read-only until it is linked again: `keep`, or `knowledge_link_text` with that part's number); `missing` (the heading is gone) and `unclear` (it could be more than one) have no text: say the `note`, then link the right part or unlink.
+- Linking and unlinking: workspace owners and admins who can open the page. Editing and earlier texts: people who can edit the page (`403 NOT_EDITOR`: they ask its owner). `edit_blocked` says why a part is read-only here: `not_editor`, `synced` (its file in Drive or OneDrive is the one to change), `newer_version` (the page has a version people don't see yet), `needs_approval` (a public page that needs approval).
+- Someone who can't open the page gets nothing about it, and the same `404` as for a link that doesn't exist.
+- Saved but `waiting_for_tests: true`: the page's own checks run before people see that version; say the `notice`.
+- MCP and web assistant: `knowledge_linked_text`, `knowledge_page_headings`, `knowledge_link_text`, `knowledge_edit_linked_text`, `knowledge_bring_back_text`, `knowledge_unlink_text`. Every change answers first with what would change; make it after the person's yes.
+
 ## What a saved view still misses: coverage and the fix queue (owners and admins)
 
 A view answers only for the things Knowledge can follow all the way. Typical breaks: a connected
@@ -633,6 +660,9 @@ Claude, ChatGPT and Claude Code connected through the [MCP connector](../integra
 | `knowledge_actions` | `GET …/knowledge/actions?object=&profile=&step=&person=&about=` — what may be done to things, by which profiles, from which state to which; with `person` + `object` + `state` it answers whether that person may act now |
 | `knowledge_edit_actions` | `POST/PUT/DELETE …/knowledge/actions[/{id}]`, `PUT …/knowledge/actions/states/{object}` — add, change, remove an action; set an object's states (owner/admin) |
 | `knowledge_edit_stages` | `POST …/knowledge/processes/{id}/stages` `{ names, before? }`, `PUT …/stages` `{ order: [ids] }`, `DELETE …/stages/{stageId}` (answers `undo`: history entries to undo, in that order) — add, order, take out the stages of a process (owner/admin); remove takes away only its link to the process (the stage stays in Knowledge, and learning never puts it back; adding it again does); a stage left out of `order` keeps its place; at most 60 per process; one a connected source teaches answers 409 on remove. Rename: `knowledge_edit_entity`. Who does it, systems, documents: `knowledge_edit_connection`. What comes in / goes out, decisions, notes: `knowledge_edit_fact` on the stage, one fact per line |
+| `knowledge_linked_text` | `GET …/knowledge/entities/{id}/texts` (with `link_id`: `…/texts/{linkId}/versions`) — the page text linked to an entry ([above](#a-pages-text-in-a-knowledge-entry)) |
+| `knowledge_page_headings`, `knowledge_link_text`, `knowledge_unlink_text` | `GET …/texts?page=`, `POST …/texts`, `DELETE …/texts/{linkId}` or `…/texts?page=` (owner/admin who can open the page) — see a page's parts, link them, unlink them |
+| `knowledge_edit_linked_text`, `knowledge_bring_back_text` | `PUT …/texts/{linkId}`, `POST …/texts/{linkId}/bring-back` (page editor) — change a part's text, or put an earlier one back, as a new version of the page |
 | `knowledge_explore` | `GET …/knowledge/explore` — people, profiles, processes, documents or systems, 50 at a time, grouped and filtered, every group's count. Systems: say `systems` (the real ones); a spreadsheet, hand work or a link is listed apart |
 | `knowledge_connector_source` | `…/knowledge/sources/connectors/{connectionId}` (+ `/plan`, `/approve`, `/sync`) — learn from a connector: status, turn on (returns the preview), preview, approve, update now, turn off ([above](#learn-from-a-connector-owners-and-admins)) |
 | `knowledge_structure` | `…/knowledge/company-map/structure[/{id}[/apply\|/undo]]` (owner/admin) — a photo or an outline as a draft of processes, stages, tasks and subtasks: `draft`, `show`, `edit`, `apply` (after the person's yes; all or `ids`), `undo` the newest apply, `discard` ([above](#the-company-map-everyone-reads-owners-and-admins-confirm)) |
