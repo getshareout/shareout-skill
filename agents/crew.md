@@ -155,7 +155,7 @@ when the instructions change — so when you change `instructions`, send the new
 Details: [team/api.md](../team/api.md#an-agents-flow).
 
 Tool names — read: `table_query`, `table_schema`, `json_get`, `file_list`, `file_read`,
-`web_search`, `connection_query`, `action_item_list`, `workspace_artifacts` (list the workspace's artifacts the owner can open), `workspace_data_read` (read a JSON key or table of another artifact in the same workspace, in-process), `knowledge_search` (cited passages from workspace Knowledge, as the crew owner). Write: `json_set`, `table_insert`,
+`web_search`, `connection_query`, `action_item_list`, `workspace_artifacts` (list the workspace's artifacts the owner can open), `workspace_data_read` (another artifact in the same workspace, in-process: `artifact_id` alone lists its tables, datasets and files; then a JSON key, a table or dataset by name, or a text file by path; a name that is not there is an error naming it), `knowledge_search` (cited passages from workspace Knowledge, as the crew owner). Write: `json_set`, `table_insert`,
 `table_update`, `comment_create`, `action_item_create`, `email_send`, `materialize_query`,
 `scheduled_job_create`, `notify_send`, `pilot_verify`. Unknown names, or a name listed under
 the wrong mode, are ignored silently — check `grants` in `GET /crew` after defining.
