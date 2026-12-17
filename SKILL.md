@@ -506,7 +506,8 @@ each, their procedures and systems, what is missing, where the person asking is 
 `only: "not_systematized"` for "what still runs on Excel or by hand?"); `knowledge_process_board` opens one process and `knowledge_explore`
 lists people, profiles, documents or systems with every group's count. What may be done to a
 thing, by whom and from which state to which is `knowledge_actions` ("may this person do X now?": pass
-`person`, `object`, `state`); owners and admins write it with `knowledge_edit_actions`. For Knowledge to learn from a connected
+`person`, `object`, `state`); owners and admins write it with `knowledge_edit_actions`. The stages of a process, in order, are
+`knowledge_edit_stages` (add, order, remove; owners and admins). For Knowledge to learn from a connected
 system (an HR system), use `knowledge_connector_source`: one question at a time, read its preview
 back, approve only after a yes. Knowledge writes in the workspace's language with one name per
 connection (its vocabulary: `knowledge_rules`, `knowledge_edit_rules` `set_connection`); to tidy up
