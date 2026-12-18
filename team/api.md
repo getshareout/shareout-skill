@@ -61,7 +61,7 @@ Endpoints:
 
 ### Invite people
 
-Admin/owner only. Pass the addresses however the user gave them: an array, or **one
+In the app: an owner who is alone sees **Invite your team** on Home; otherwise Admin → Members → **Invite people**. Over the API: admin/owner only. Pass the addresses however the user gave them: an array, or **one
 string** of pasted text (commas, newlines, `Name <email>`, a spreadsheet column).
 
 ```bash
