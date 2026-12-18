@@ -318,7 +318,12 @@ Rules the tools follow:
     list (`would_remove`), unless `replace_all_files: true` says the person wants them gone.
     `content` on a one-file page still replaces it, even in the other format;
   - with `base_version`, a write fails with `VERSION_CONFLICT` when a newer version was
-    saved after that read. Read the page again and redo the change on what comes back.
+    saved after that read. Read the page again and redo the change on what comes back;
+  - on a page with text linked to Knowledge, a write that changes or removes that text
+    (`update_artifact`, `edit_artifact`) answers first with what would change (`done: false`,
+    `linked_text`, a `confirm_token`) and saves nothing: show it, and call again with the
+    `confirm_token` after the person says yes. A part someone changed in Knowledge since your
+    copy keeps their text, and the answer says which.
 
   To change part of a page or site, prefer `read_artifact` + `edit_artifact`: only the text
   you name changes, and a file of any size can be read in pages. To replace a whole site:

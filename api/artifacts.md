@@ -34,6 +34,8 @@ Create or update an artifact.
 
 `message` (optional, max 500 chars) is the change note for this version, shown in the artifact's version history (Home: **Details → More → Versions**). Send one when you update an existing artifact. Without one, a short "what changed" line is generated in the background from the diff against the previous version and stored with `message_source: "ai"`. Workspaces can turn that off with the `ai.version_summaries` feature.
 
+`base_version` (optional, updating an artifact by its `slug`) is the version number your copy came from. It matters on a Markdown page with text linked to Knowledge ([team/knowledge.md](../team/knowledge.md#a-pages-text-in-a-knowledge-entry)): a linked part someone changed after your copy keeps their text, and a part changed on both sides takes yours (its earlier text stays in Knowledge's **Earlier texts**); `warnings` names each one, so tell the person. Without it, a part whose text matches one of its last 20 versions counts as from an older copy. Someone saving while yours is published: `409 VERSION_CONFLICT` with `current_version`, nothing published.
+
 **Response:**
 ```json
 {
