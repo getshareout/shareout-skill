@@ -10,7 +10,7 @@ description: "Publish, update and manage pages on ShareOut (shareout.site): HTML
 `claude mcp add --transport http shareout https://shareout.site/mcp` in Claude Code. The person
 signs in once; then use the ShareOut tools ([Connector first](#connector-first)). No key, no file.
 
-**No ShareOut account yet?** New accounts are by invitation: send the person to
+**No ShareOut account yet?** On shareout.site, anyone can create a free workspace at https://try.shareout.site/ (one per person, within the free plan's limits, such as a monthly AI limit). Any other new account is by invitation: send the person to
 https://shareout.site/request-demo/?from=skill to ask for one (they leave an email and get an answer within one business day).
 
 **No connector here?** Use the REST API on `$ORIGIN` with a key the person makes in ShareOut:
@@ -156,7 +156,7 @@ where examples read `~/.shareout/credentials`, use `$SHAREOUT_TOKEN` / `$SHAREOU
 | Cloudflare-only confusion (Workers, D1, custom domain) while deploying | deploy skill → Cloudflare companion skills listed there |
 
 No token yet? Connect ([Start here](#shareout-skill)) or get a key ([First run](#first-run--get-a-key)).
-The person has no account? Send them to https://shareout.site/request-demo/?from=skill.
+The person has no account? On shareout.site they can create a free workspace at https://try.shareout.site/, or ask for an invitation at https://shareout.site/request-demo/?from=skill.
 Only when they want to install ShareOut on their own Cloudflare account, load [deploy/SKILL.md](deploy/SKILL.md).
 
 ---
@@ -371,7 +371,7 @@ No browser where you run? Device login works too: `POST $ORIGIN/v1/auth/device/s
 `verification_uri_complete`, you poll `POST $ORIGIN/v1/auth/device/token` until `approved` +
 `token`, or `access_denied` if they tapped No, thanks ([auth.md](auth.md)).
 
-No account at all? New accounts are by invitation: https://shareout.site/request-demo/?from=skill.
+No account at all? On shareout.site, anyone can create a free workspace at https://try.shareout.site/ (one per person, within the free plan's limits, such as a monthly AI limit). Any other new account is by invitation: https://shareout.site/request-demo/?from=skill.
 
 All later requests: `Authorization: Bearer so_…` against **`$ORIGIN`**.
 
@@ -467,7 +467,7 @@ Codes and fields: [api/errors.md](api/errors.md).
 | `moderation` in the publish result, or `202 MODERATION_HELD` | Under automatic review; it goes public by itself when it clears. Don't re-publish. | "It's published and under a quick automatic review; it'll open to everyone on its own." |
 | `409 PAGE_TAKEN_DOWN`, or `moderation.status: "blocked"` | A ShareOut review blocked the page: it can't be resumed or made public, and publishing again doesn't lift it. Don't retry or copy it to a new page. Offer to ask for another review (`POST /v1/support/tickets`). | "ShareOut's review blocked this page, so nobody can open it. Want me to ask them to look at it again?" |
 | `moderation.status: "released"` | The block was lifted; the page is paused. Resume it only if the user asks (`PATCH` `{ "paused": false }`). | "Your page isn't blocked anymore. It's paused: shall I put it back online?" |
-| `SIGNUPS_PAUSED` | Use device login if they already have an account; otherwise they need an invite: on shareout.site, https://shareout.site/request-demo/?from=skill. | "ShareOut accounts are by invitation for now — ask for yours here: <link>." |
+| `SIGNUPS_PAUSED` | Use device login if they already have an account; otherwise, on shareout.site, they can create a free workspace at https://try.shareout.site/ (free plan limits) or ask for an invite at https://shareout.site/request-demo/?from=skill. | "You can start a free workspace at https://try.shareout.site/. Any other account is by invitation: <link>." |
 | A `403`/`5xx` whose body is **not JSON** (e.g. `error code: 1010`, an HTML "Attention Required" page) | That's Cloudflare in front of ShareOut, not ShareOut. Retry once with `curl` (some clients' user agents are blocked); if it still fails, stop and file a ticket (below) with the status, the body's first line and any Ray ID. Don't invent workarounds (other IPs, other tools, asking the user to whitelist anything). | "ShareOut's network blocked my request. I've told the team (ticket #…)." |
 | Any `5xx`, or the same error twice after following its `hint` | Stop and file a ticket (below). | "Something broke on ShareOut's side. I've told the team (ticket #…)." |
 
