@@ -156,7 +156,9 @@ catalog metrics:
 - what runs is the checked text with comments removed;
 - refusals: `403 TABLE_FORBIDDEN` "You don't have access to the table X — ask a workspace admin."
   (X is from the query itself) or `403 QUERY_TOO_COMPLEX` "This question needs a simpler query."
-  with a `hint`;
+  with a `hint` — or, for the database's system tables (`information_schema`, `pg_catalog`),
+  "This data source's system tables … aren't read through ShareOut: its tables, columns and what
+  each one means come from data_source_tables" (read the schema there, never from the catalog);
 - only the provider's SQL endpoint runs there (no `tables.list`, `jobs.getQueryResults`,
   `statements.get`), with no options that change how names resolve (BigQuery `useLegacySql`,
   `defaultDataset`, another project; Snowflake `parameters`), and the credential is never offered
