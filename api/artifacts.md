@@ -377,6 +377,10 @@ happens even when the daily email limit is reached; `notified` says who got the 
 `message` is an optional note from the sharer, included in that email (only with
 `notify: true`; longer notes are cut at 1000 characters).
 
+Changing a viewer to `editor` emails that person the link, once, when `notify` is
+left out (`notified` then lists them); `"notify": false` sends nothing, and posting
+the same role again sends nothing.
+
 ```json
 {
   "emails": ["user@example.com"],
