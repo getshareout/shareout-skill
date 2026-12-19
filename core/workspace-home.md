@@ -8,12 +8,12 @@ ShareOut **Home** (`/home`) is the signed-in workspace surface: manage pages, se
 
 | Region | What it does |
 | --- | --- |
-| **Left rail** | Brand, **New**, **Search** (⌘K), then **Home** · **Artifacts** · **AI skills** · **Automations** · **AI tasks** (owners/admins) · **Data** · **Knowledge** · **Catalog** · **Admin** (owners/admins); **Help & support** and **Documentation** at the bottom. Spanish UI: Nuevo, Buscar, Inicio · Artefactos · Skills de IA · Automatizaciones · Tareas con IA · Datos · Conocimiento · Catálogo · Admin |
+| **Left rail** | **New**, **Search** (⌘K); **Home** · **Automations** · **AI tasks** (owners/admins; one **Agents** item where the agents preview is on) · **Messages**; **Content**: **Artifacts** · **Files** · **Signatures** · **Data** · **Knowledge** · **Catalog**; **Setup**: **AI skills** · **Connect your agent** · **Admin** (owners/admins); **Recent** (last artifacts opened, when there is room). Bottom: the person's name (account: switch team, language, **What's new**, **Documentation**, sign out) and **Help & support**. Spanish UI: Nuevo, Buscar; Inicio · Automatizaciones · Tareas con IA · Mensajes; Contenido: Artefactos · Archivos · Firmas · Datos · Conocimiento · Catálogo; Configuración: Skills de IA · Conectá tu agente · Admin; Recientes |
 | **Canvas** | Home, the active lens, or an open artifact; bottom **chat composer** (resting pill or growable sheet) |
-| **Top bar** | Open-artifact tab row, **Notifications** bell, account menu (the current workspace; **Switch space** when in several) |
+| **Top bar** | Open-artifact tab row, **Assistant** button, **Notifications** bell; on a phone also the person's picture, which opens the account menu |
 | **Right rail** | **Inspector** for the open artifact — **Details** / **Comments** / **Automate** tabs (**Editing** in Edit mode). Hidden on Home |
 
-On the platform home (only people in no workspace see it) the rail shows only Home, Artifacts, AI skills and Automations; AI tasks, Data, Knowledge, Catalog and Admin need a team workspace (template.ts `buildNav`). Analytics and Connect stay reachable from the account menu, ⌘K and `?view=` but are not rail items.
+On the platform home (only people in no workspace see it) the rail shows only Home, Artifacts, AI skills and Automations; AI tasks, Data, Knowledge, Catalog and Admin need a team workspace (template.ts `buildNav`). Analytics stays reachable from the account menu, ⌘K and `?view=` but is not a rail item.
 
 Rails and panes are resizable; widths persist in the browser.
 
