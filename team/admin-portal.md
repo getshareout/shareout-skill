@@ -240,6 +240,7 @@ assistant and over MCP, owners and admins only, the Admin page's own handlers as
 | "Who used the warehouse this week?" / "what was refused?" | `data_access_log` (`data_source`, `person`, `refused_only`, `since`, `until`, `limit`) | — (a read; never the query text) |
 | "Who has access to the warehouse, and why?" / "what can Ana access?" | `who_has_access` (`kind`, `object`, `data_source`) / `what_can_access` (`person`) | — (a read; anyone who manages the object may ask `who_has_access`) |
 | "Is anything waiting for me?" | `admin_attention` | — (a read) |
+| "Are we sending too many emails?" / "does anyone open them?" | `email_stats` (owners/admins; `days`, default 30) | — (a read: emails per kind and per person, busiest day, opens, clicks and click rate where measured) |
 | "Is anything broken?" / "check my workspace" | `workspace_health` (members too: their own pages and syncs) | — (a read: failing automations and syncs, connectors and data sources that fail, slow pages, shared pages nobody opened, each with why and the fix; Admin → Health shows the same) |
 | "How much did we spend this month?" | `workspace_usage` (`month`) | — (a read) |
 | "Set the AI budget to 50 dollars" / "remove it" | `set_ai_budget` (`monthly_usd`, `null`) | MCP: `confirm_token` · assistant: a plain card |

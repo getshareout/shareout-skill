@@ -30,7 +30,9 @@ token or MCP that answers `403 APP_ONLY`.
 
 - `what.kind`: `text` (`subject`, `body`), `template` (WhatsApp: `template { name, params }` from the
   registry), `artifact` (`artifact_id` for everyone, or `per_recipient.<id>.artifact_id` — each one
-  only their own page; someone with none is skipped, never given another's), `file` (`file_id`,
+  only their own page; someone with none is skipped, never given another's; on email
+  `page_in_body: true` makes the page itself the email — its published HTML under `body`, in the email
+  shell, `<body>` only, no `<style>`/`<script>`, so inline styles), `file` (`file_id`,
   members only). Fill-ins: `{{name}}`, `{{first_name}}`, `{{organization}}`, `{{link}}`,
   `{{data.x}}` (from `data` and `per_recipient.<id>.data`), `{{event.x}}` (the triggering event).
   Values are text only: never an address or a header.
@@ -44,7 +46,10 @@ token or MCP that answers `403 APP_ONLY`.
   it the `what.template` goes (opted-in contacts only). Register templates (owners, admins):
   `PUT …/sends/templates/{name}` `{ provider_name, language, body }` (body with `{{1}}`, `{{2}}`…).
 
-The answer carries `send` and, for `now`, `run` (`messages`, `skipped` with reasons, `confirmation`).
+The answer carries `send` and, for `now`, `run` (`messages`, `skipped` with reasons, `confirmation`)
+and, when that firing waits for an OK, `approval { link, needs_tap: true, where }`: the caller's own
+one-tap link (an hour). Give the person that link (or tell them it waits in the bell / Home → Needs
+you); never approve for them. `POST …/sends/{send}/fire` answers the same way.
 
 ## Check, follow, stop
 
