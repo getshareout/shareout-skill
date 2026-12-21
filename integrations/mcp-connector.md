@@ -60,6 +60,8 @@ your ShareOut account"). Allow, and the app is connected.
 | `list_versions` | A page's history, newest first: who, when, how (`api`/`agent`/`editor`/`restore`), change note, comment count, approvals, which one is live. Owner and the people it is shared with |
 | `get_version_source` | One version's main file (`artifact_id`, `version_no`), up to 512 KB. Same readers as `read_artifact`: anyone who can open the page reads the live version, the owner and the people it is shared with any version |
 | `restore_version` | Brings `version_no` back as a **new** version (history kept), optional `message`. Editor+ |
+| `list_data_versions` | A table's (dataset's) last 5 uploads: id, rows, date, origin. Read-only |
+| `restore_data_version` | Goes back to an earlier upload of a table; without `version_id`, the one before the current. Nothing deleted. Editor+ |
 | `list_comments` | Comment threads with ids, resolved state, assignee and the version each was written on; `open_only` skips resolved |
 | `add_comment` | Post a comment as the person (`artifact_id`, `text` up to 10 000 characters; Markdown renders: bold, lists, links, code, quotes), or a reply in a thread (`reply_to`: a thread id from `list_comments`; replies stay one level deep). `mentions`: emails of people on the page to notify; the thread's author hears about a reply. Two steps: without `confirm_token` it posts nothing and returns the preview and a token; the same `artifact_id`, `text`, `reply_to` and `mentions` with the token post it (once, within 10 minutes). Anyone who can open the page |
 | `resolve_comment` / `assign_comment` | Resolve or reopen (`resolved: false`) a thread; assign it to someone on the page by email (`assignee: null` clears). Anyone with comment access |

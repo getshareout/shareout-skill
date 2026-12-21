@@ -519,7 +519,7 @@ once, `knowledge_review_batch` (owners and admins): its first call says which on
 to see. To load a company's structure from a photo of a
 sketch or an outline, `knowledge_structure` (owners and admins): read the photo yourself and send it as
 `pieces`, go through the draft with the person, apply only after their yes. The connector also covers page history
-(`list_versions`, `restore_version`), review (`list_comments`, `add_comment`, `resolve_comment`,
+(`list_versions`, `restore_version`; a table's earlier uploads: `list_data_versions`, `restore_data_version`), review (`list_comments`, `add_comment`, `resolve_comment`,
 `assign_comment`, `approve_version`; `add_comment` posts as the person in two steps, like
 `send_message`: show the preview, confirm only after a yes), schedules (`list_jobs`), spreadsheet syncs
 (`inspect_sheet_link`, `pick_drive_spreadsheet`, `set_sheet_sync`, `remove_sheet_sync` — guide the
