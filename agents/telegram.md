@@ -66,7 +66,7 @@ Slash shortcuts mirror the cards: `/snapshot {page}`, `/pdf {page}`, `/refresh {
 |------|------------|
 | `list_artifacts` | List pages you can access, each with its absolute `url` |
 | `search_artifacts` / `search_workspace` | Search by name, tags, description (results carry `url`) |
-| `read_artifact` | Read HTML-as-text, JSON state, scoped table samples, `datasets` (name, rows, columns), blob metadata; a multi-page site lists its `pages` (path + url) and `page` reads one sub-page |
+| `read_artifact` | Read HTML-as-text, JSON state, scoped tables (`rowCount` + every row up to 50), `datasets` (name, rows, columns), blob metadata; a multi-page site lists its `pages` (path + url) and `page` reads one sub-page. `table` reads one table from `offset` (`next_offset` while rows are left) and `sum` adds columns up over every row the person can read, so totals and counts never stop at a sample |
 | `find_passages` | "Where is X covered?" → artifact, sub-page, section heading/number, short excerpt and a deep link (see [Citations](#citations)) |
 | `list_versions` | What changed: versions, who published, change notes, approvals, which is live (owner/collaborator, same rule as the REST history) |
 | `list_comments` | Review status: comment threads, open/resolved, assignee, version |
