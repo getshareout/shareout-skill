@@ -520,6 +520,7 @@ Common fields:
 | `embed_origins` | string[] \| null | The sites that may show it (`https://host[:port]`); required (≥ 1, no `*`) for a page that isn't public |
 | `allow_anon_write` | boolean | Let anonymous visitors mutate json/tables/blobs/datasets on public artifacts |
 | `allow_anon_email` | boolean | Let anonymous visitors send outbound email |
+| `allow_visitor_email` | boolean | Let visitors of the public page email it to themselves (`sdk.email.sendPage`); default `false`. Not available to everyone yet: see [sdk/email.md](../sdk/email.md#send-page) |
 | `allow_anon_agent` | boolean | Let anonymous visitors use in-artifact AI chat |
 | `allow_anon_collab` | boolean | Let anonymous visitors join realtime collaboration |
 

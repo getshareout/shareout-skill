@@ -122,6 +122,7 @@ There is no public hosted default — resolve origin or deploy first.
 | Discord alerts | [api/jobs.md](api/jobs.md) | [integrations/overview.md](integrations/overview.md) |
 | Receive email / forward mail to an artifact / trigger on inbound mail | [integrations/inbound-email.md](integrations/inbound-email.md) | [api/jobs.md](api/jobs.md) |
 | Email templates | [sdk/email.md](sdk/email.md#templates) | [api/templates.md](api/templates.md) |
+| Let visitors email themselves the page (not available to everyone yet) | [sdk/email.md](sdk/email.md#send-page) | [integrations/mcp-connector.md](integrations/mcp-connector.md) (`set_page_visitor_email`), [api/artifacts.md](api/artifacts.md#patch-v1artifactsid) |
 | Booking page: show free times and take bookings on the owner's Google Calendar | [sdk/calendar.md](sdk/calendar.md) | [sdk/overview.md](sdk/overview.md) |
 | Raise a support ticket / bug report (agent or app) | [api/support.md](api/support.md) | [api/overview.md](api/overview.md) |
 | Send an idea, feedback or a question to the ShareOut team (agent or app) | [SKILL.md](SKILL.md#feedback-ideas-and-questions--tell-the-shareout-team) | [api/support.md](api/support.md#feedback-ideas-and-questions) |

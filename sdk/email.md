@@ -2,7 +2,7 @@
 
 Outbound email via Cloudflare Email Service. Access via `sdk.email`.
 
-Mail is sent server-side from verified ShareOut domains (e.g. `slug@artifacts.example.com`). The SDK exposes a **safe contact-form API** — visitors cannot send to arbitrary addresses.
+Mail is sent server-side from verified ShareOut domains (e.g. `slug@artifacts.example.com`). The SDK exposes a **safe contact-form API** — visitors cannot write to arbitrary addresses. The one mail that goes to an address a visitor types is [the page itself](#send-page), with ShareOut's own text.
 
 ## Prerequisites
 
@@ -19,6 +19,9 @@ status(): Promise<EmailStatus>
 
 // Send contact message to artifact owner only
 notifyOwner(params: EmailNotifyOwnerParams): Promise<EmailSendResult>
+
+// Email this public page (link + PDF) to the visitor who asks. Not available to everyone yet
+sendPage(params: { to: string; file?: string }): Promise<{ accepted: boolean }>
 ```
 
 ## Types
@@ -96,10 +99,37 @@ await sdk.email.notifyOwner({
 </script>
 ```
 
+## Email the page to a visitor {#send-page}
+
+> **Not available to everyone yet.** ShareOut keeps it off platform-wide while it is being tried out. Until then every call answers `403 FEATURE_DISABLED`, even on a page that allows it. Don't put the button on a page without handling that answer.
+
+A visitor of a **public** page types their address and gets the page by email: its link and, when it can be made in time, a PDF.
+
+```javascript
+try {
+  await sdk.email.sendPage({ to: input.value });            // the page's main file
+  // await sdk.email.sendPage({ to, file: 'pricing.html' }) // another HTML file of the published version
+  show('If that address can receive it, the page is on its way.');
+} catch (err) {
+  show(err.status === 429 ? 'Too many requests. Try again later.' : 'This page cannot be sent right now.');
+}
+```
+
+REST: `POST /v1/data/{artifactId}/email/send-page` `{ "to": "…", "file": "…" }`.
+
+- **Turn it on per page:** `PATCH /v1/artifacts/{id}` `{ "allow_visitor_email": true }` (owner or editor; default `false`), or over MCP `set_page_visitor_email` (two steps with `confirm_token`). `allow_anon_email` does not turn it on.
+- **Only `to` and `file`.** Any other field, a URL, or a file that is not in the published version is `400 INVALID_REQUEST`. The subject, the text (English or Spanish, the workspace's language) and the link are ShareOut's.
+- **`accepted: true` never says whether it went out.** It is the same when the address unsubscribed from the page or already got its share today, so a page can't be used to learn about an address. Say "if that address can receive it", not "sent".
+- **The page must be public, live and approved**, without a one-time code or an access policy; it is checked again right before sending.
+- **The PDF is the page as a visitor who is not signed in sees it.** It is made once per published version. If it fails or takes over 20 seconds, the email goes with the link only.
+- **Limits:** per network 5 an hour and 10 a day; per page 30 a day; per workspace 50 a day; plus a ShareOut-wide daily limit (`429 RATE_LIMITED`). Per recipient, the same file once a day and 3 emails a day in all, without saying so. Days are UTC.
+- Each email carries the page's [unsubscribe link](#unsubscribe-per-artifact).
+
 ## Error Codes
 
 | Code | Description |
 |------|-------------|
+| `FEATURE_DISABLED` (403) | `sendPage`: this page does not allow it, or ShareOut has it off |
 | `RATE_LIMITED` | Daily email cap for artifact or user |
 | `INVALID_REQUEST` | Missing body, invalid replyTo, owner has no email |
 | `EMAIL_UNAVAILABLE` (503) | This instance has no `EMAIL` binding — check `sdk.email.status().enabled` first; the instance admin adds the binding |

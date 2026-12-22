@@ -71,6 +71,7 @@ When visibility is `public`, anonymous visitors can **view** the artifact but **
 | --- | --- | --- |
 | `allow_anon_write` | `false` | Anonymous visitors can mutate `sdk.json`, `sdk.table`, `sdk.blobs`, and `sdk.dataset` |
 | `allow_anon_email` | `false` | Anonymous visitors can send outbound email via `sdk.email` |
+| `allow_visitor_email` | `false` | Visitors can email themselves the page (`sdk.email.sendPage`); not available to everyone yet, see [sdk/email.md](../../sdk/email.md#send-page) |
 | `allow_anon_agent` | `false` | Anonymous visitors can use in-artifact AI chat (`sdk.agent`) |
 | `allow_anon_collab` | `false` | Anonymous visitors can join realtime collaboration (`sdk.realtime`) |
 
