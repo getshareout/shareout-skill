@@ -591,8 +591,8 @@ Unified run detail across crew, scheduled job, and metric-alert surfaces. Admin+
 
 ## Agents (preview)
 
-Only while the instance operator has turned on the agents preview for the workspace (feature
-`agents.v1`; otherwise `403 FEATURE_DISABLED`). One list over AI tasks (`crew:{triggerId}`),
+Only in a workspace with the agents preview (feature `agents.v1`: new workspaces start with it on;
+for an existing one the instance operator turns it on; otherwise `403 FEATURE_DISABLED`). One list over AI tasks (`crew:{triggerId}`),
 scheduled sends (`job:{jobId}`) and metric alerts (`alert:{ruleId}`) — read only; change an agent
 through the routes of its kind (schedules, automations, metric alerts above). Any member reads it:
 owners and admins get the full agent, everyone else a trimmed one (no `owner`, `instructions`,

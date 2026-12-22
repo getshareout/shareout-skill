@@ -100,7 +100,7 @@ answers `403 FOOTER_LOCKED`, `GET …/branding` and `get_workspace_settings` sho
 With the footer off, `hide_footer` only affects the one-time code page.
 
 **Sharito, the agents preview's character.** Workspaces with the agents preview (feature `agents.v1`,
-off by default, set per workspace by the instance admin only; not listed in `GET /v1/features`) show
+on in new workspaces; in one that already existed only the instance admin turns it on; not listed in `GET /v1/features`) show
 Sharito as the Assistant's face, in the workspace accent (ShareOut blue when the accent is under 3:1
 against white). `hide_pet: true` (Admin → Branding checkbox, shown only with the preview) is the
 white-label switch: the Assistant button keeps its ✦ and the chat shows a plain icon in the accent
