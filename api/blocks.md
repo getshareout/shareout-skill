@@ -40,7 +40,7 @@ POST /v1/page-templates/{id}/use                        # token with artifacts:p
 
 ### The templates
 
-Categories `equipo`, `ventas`, `operaciones`. Every one opens already filled with example content
+Categories `compartir` (pages made to send around), `equipo`, `ventas`, `operaciones`. Every one opens already filled with example content
 (generic names and numbers) for the person to replace.
 
 | id | category | blocks (engine) | tables | what it is |
@@ -53,13 +53,28 @@ Categories `equipo`, `ventas`, `operaciones`. Every one opens already filled wit
 | `minuta` | equipo | `minuta` (doc, page) | — | Meeting notes: attendees, topics, decisions, action items with owners |
 | `propuesta` | ventas | `propuesta` (doc, page) | — | Sales proposal: context, goal, scope, timeline (a table), investment, next steps |
 | `deck-ventas` | ventas | `deck` (deck, blank) | — | 8-slide sales deck: problem, solution, big number, before/after, chart, quote, next steps |
-| `agenda` | ventas | `ajustes` (grid, table; shown to the owner and editors only) | `ajustes`, `reservas`, `reservas_datos` | Meeting booking page: visitors pick a free time and book. Settings are the rows of `ajustes` (`ajuste`, `valor`: meeting name, intro, host name `Tu nombre` and place `Dónde` (both only shown, empty = hidden), minutes, working days, hours, IANA time zone, days ahead, minimum notice in hours, maximum per day) — change them with the table API, never the HTML. Two modes, chosen by the page itself. **Tables (default):** a booking is a row of `reservas` with `inicio` / `fin` (UTC ISO) and nothing else, which everyone who opens the page reads (taken times), plus a row of `reservas_datos` (`reserva` = that row's id, `inicio`, `nombre`, `email`, `nota`) that only the owner and editors read (`read: "editors"`). Never add name or email columns to `reservas`. Both take rows from anyone the page lets write (`add: anyone`): `use_template` turns the page's `allow_anon_write` on, so once the owner makes the page public a visitor books with a name and an email, no account and no code. For one time the first `reservas` row stored is the booking. A visitor with no account cancels from the confirmation screen (a `reservas` row `{cancela, secreto, inicio}` whose `secreto` hashes to the booking's `clave`); a signed-in one deletes their own row. **Google Calendar:** when the page's owner connected their calendar and turned bookings on from the page's own card (`sdk.calendar.status().enabled`), free times, bookings, invitations and who booked are `sdk.calendar` ([sdk/calendar.md](../sdk/calendar.md)); the page sends the `ajustes` rows as the limits and sends them again when they change. In calendar mode the owner chooses who can book from the page (`who_can_book`: anyone with the link, or confirmed emails only). Opening it to people without an account takes one step: make the page public (the workspace's visitor limit must be `yes`). To close it again, make it private or set `allow_anon_write: false` on the page |
+| `agenda` | compartir | `ajustes` (grid, table; shown to the owner and editors only) | `ajustes`, `reservas`, `reservas_datos` | Meeting booking page: visitors pick a free time and book. Settings are the rows of `ajustes` (`ajuste`, `valor`: meeting name, intro, host name `Tu nombre` and place `Dónde` (both only shown, empty = hidden), minutes, working days, hours, IANA time zone, days ahead, minimum notice in hours, maximum per day) — change them with the table API, never the HTML. Two modes, chosen by the page itself. **Tables (default):** a booking is a row of `reservas` with `inicio` / `fin` (UTC ISO) and nothing else, which everyone who opens the page reads (taken times), plus a row of `reservas_datos` (`reserva` = that row's id, `inicio`, `nombre`, `email`, `nota`) that only the owner and editors read (`read: "editors"`). Never add name or email columns to `reservas`. Both take rows from anyone the page lets write (`add: anyone`): `use_template` turns the page's `allow_anon_write` on, so once the owner makes the page public a visitor books with a name and an email, no account and no code. For one time the first `reservas` row stored is the booking. A visitor with no account cancels from the confirmation screen (a `reservas` row `{cancela, secreto, inicio}` whose `secreto` hashes to the booking's `clave`); a signed-in one deletes their own row. **Google Calendar:** when the page's owner connected their calendar and turned bookings on from the page's own card (`sdk.calendar.status().enabled`), free times, bookings, invitations and who booked are `sdk.calendar` ([sdk/calendar.md](../sdk/calendar.md)); the page sends the `ajustes` rows as the limits and sends them again when they change. In calendar mode the owner chooses who can book from the page (`who_can_book`: anyone with the link, or confirmed emails only). Opening it to people without an account takes one step: make the page public (the workspace's visitor limit must be `yes`). To close it again, make it private or set `allow_anon_write: false` on the page |
+| `links` | compartir | — | `ajustes`, `links`, `clics` | Links page for a bio: five styles, QR card, story image; taps per link in `clics` |
+| `encuesta-en-vivo` | compartir | — | `ajustes`, `preguntas`, `sala`, `resultados`, `respuestas`, `votos` | Live poll and trivia: the room votes by phone; right answers live in `respuestas` (editors read) |
+| `invitacion` | compartir | — | `ajustes`, `asistentes`, `respuestas`, `respuestas_datos` | Event invitation: yes / maybe / no in `respuestas`, who they are in `respuestas_datos` |
+| `catalogo` | compartir | — | `ajustes`, `productos`, `pedidos` | Product catalog: the order goes to the owner's WhatsApp and to `pedidos` |
+| `testimonios` | compartir | — | `ajustes`, `testimonios`, `recibidas` | Review wall: new reviews wait in `recibidas`; an approved one is copied to `testimonios` |
+| `formulario` | compartir | — | `ajustes`, `preguntas`, `respuestas` | One question per screen; questions are rows of `preguntas` |
+| `cuando-nos-juntamos` | compartir | — | `ajustes`, `horarios`, `nombres`, `votos`, `participantes` | Pick a date: options in `horarios`, votes in `votos`, who voted in `participantes` |
+
+The seven without blocks are pages of their own (no `read_block` / `edit_block`): change them through
+their rows, never the HTML. `ajustes` rows are `ajuste` / `valor` / `ayuda` / `ejemplo`; write only `valor`.
+The tables visitors fill (`clics`, `votos`, `pedidos`, `recibidas`, `participantes`, `respuestas` of the
+form and the invitation, `respuestas_datos`) take rows from anyone once the owner makes the page public;
+those with personal data, and the trivia's answers, are read by the owner and editors only.
+Page code finds its own public address in `pageUrl` of the `shareout:init` message (`e.data.data.pageUrl`),
+and may use the clipboard, the phone's share sheet and full screen.
 
 A grid's rows live in the page's table of the same name: fill it with the table API
 (`POST /v1/data/{artifact}/tables/productos/rows`) or `edit_block` for its columns. Grid formulas
 name columns by name (`=[Precio]*[Stock]`, or `=Precio*Stock` for one-word names) or by letter
 (`C` = this row's value in the third column); a percent column holds the fraction (0.7 = 70 %).
-The template tables take rows from the page's owner and editors only (manifest `write: "collaborator"`;
+The other template tables take rows from the page's owner and editors only (manifest `write: "collaborator"`;
 the owner opens them to more people with `set_table_permissions` or in Home).
 
 MCP / assistant:
