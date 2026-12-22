@@ -107,7 +107,7 @@ All routes require a signed-in session or bearer token and workspace membership.
 | `POST` | `/v1/home/agent/chat` | Send a message; SSE stream. Body: `{ "text": "…", "threadId?": "…", "openPage?": { "artifactId": "…" }, "page?": { "view": "agents", "id?": "crew:…", "sub?": "…", "q?": "…" } }` — `openPage` names the page open in the viewer (ignored unless you can read it and it is in this workspace); `page` says where the person is (re-read on the server as them, in this workspace). A change to it arrives as `ui_action` `{ kind: "edit_page", artifactId, slug, name, instruction, publish }`; from Edit mode as `page_patch` `{ artifactId, changeId, response, instruction, publish? }` |
 | `POST` | `/v1/home/agent/page` | `{ "page": {…}, "lang": "es" }` → `{ "label" }`: the line the panel shows for that page hint (`null` for an unknown view) |
 | `POST` | `/v1/home/agent/transcribe?seconds=` | Transcribe a voice clip from the mic (raw audio body, `Content-Type` = blob MIME). Returns `{ "text": "…" }`. |
-| `POST` | `/v1/home/agent/confirm` | Approve a pending action `{ "token": "…" }` — JSON or SSE for builds |
+| `POST` | `/v1/home/agent/confirm` | Approve a pending action `{ "token": "…" }` (JSON, or SSE for builds), or cancel it with `"cancel": true`. `409` already answered, `500 OUTCOME_UNKNOWN` see below |
 | `GET` | `/v1/home/agent/threads` | List named threads |
 | `GET` | `/v1/home/agent/threads/{id}?before=` | Paginated messages in a thread. An assistant message that ended with a card has `approval`: `{ "state": "pending", "token", "prompt", "card" }` (still open), `{ "state": "done" }` or `{ "state": "expired" }` |
 | `POST` | `/v1/home/agent/threads/{id}/rename` | `{ "title": "…" }` |
@@ -119,7 +119,7 @@ All routes require a signed-in session or bearer token and workspace membership.
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `POST` | `/v1/workspace/{workspaceId}/agent/chat` | SSE chat — body `{ "text", "threadId?" }` |
-| `POST` | `/v1/workspace/{workspaceId}/agent/confirm` | Confirm pending action |
+| `POST` | `/v1/workspace/{workspaceId}/agent/confirm` | Approve a pending action, or cancel it with `"cancel": true`. Same answers as Home's |
 | `GET` | `/v1/workspace/{workspaceId}/agent/threads` | List threads |
 | `GET` | `/v1/workspace/{workspaceId}/agent/threads/{id}` | Thread messages |
 | `POST` | `/v1/workspace/{workspaceId}/agent/threads/{id}/rename` | Rename thread |
@@ -164,7 +164,7 @@ for the client to make on the page's draft (as Home does).
 
 ### Confirm a proposed action
 
-When the assistant proposes something that needs approval (e.g. creating a schedule or building a page), it returns a confirmation token. Post it within 10 minutes; a token runs once (a second confirm answers `410`):
+When the assistant proposes something that needs approval (e.g. creating a schedule or building a page), it returns a confirmation token. Post it within 10 minutes. A card is answered once:
 
 ```http
 POST /v1/home/agent/confirm
@@ -176,6 +176,16 @@ Content-Type: application/json
 
 Build actions stream SSE progress; other actions return `{ "ok": true, "text": "…" }`, in the
 language of the card the person confirmed.
+
+Add `"cancel": true` to cancel instead: nothing runs, it returns `{ "ok": true, "text": "…" }` and the
+card can't be approved afterwards. The answer is saved in the conversation. Errors:
+
+| Status | `code` | Meaning |
+| --- | --- | --- |
+| `403` | `NEEDS_TAP` | An API key tried to decide an approval that an AI task or a process asked for; a person taps it |
+| `409` | `CONFLICT` | Already answered (a second answer used to get `410`); `error` says whether it was approved or cancelled. Repeating an approve on a build can rejoin its stream instead |
+| `410` | `INVALID_REQUEST` | The card expired ("This request expired. Ask me again if you still want it.", in the person's language), or there is none for you with that token |
+| `500` | `OUTCOME_UNKNOWN` | The action broke after being approved. It may or may not have happened: check before asking again |
 
 ## Check-ins (the assistant writes first)
 
