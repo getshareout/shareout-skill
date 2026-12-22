@@ -594,7 +594,9 @@ OAuth callback. Sets session cookie.
 
 ### GET /auth/logout
 
-Clear session cookie.
+Signs the browser out and goes on to `?redirect=` (a path on ShareOut; `/` by default). Meant for a link a person clicks on a page of the same address, or a bookmark: there it signs out at once. From another site, or from another workspace's address, it shows a page that asks to confirm, in Spanish or English, and nobody is signed out until they press **Sign out**. An older browser (one that does not send the `Sec-Fetch` headers) always shows that page first, from the same address too. Only a whole tab going there signs out: an image, a frame or a `fetch` never does. `POST` works the same; in an older browser, only the one that page's button sends signs out.
+
+En español: desde la misma dirección, o desde un marcador, cierra la sesión en el momento. Desde otro sitio, o desde la dirección de otro espacio, primero pide confirmar: la sesión sigue abierta hasta que la persona toca **Cerrar sesión**. Un navegador viejo (que no manda las cabeceras `Sec-Fetch`) lo pide siempre, también desde la misma dirección. Solo cierra la sesión una pestaña entera que va ahí: una imagen, un marco o un `fetch`, nunca.
 
 ### POST /auth/password
 
