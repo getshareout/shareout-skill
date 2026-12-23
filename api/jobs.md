@@ -30,8 +30,19 @@ Telegram) stay hidden. Anyone else sees only their own (the search palette too).
 `artifact_id` you get your own jobs, optionally narrowed with `?workspace_id=`. An admin who
 changes someone else's job's `config` can point it only at data they can use themselves (the job
 keeps reading as its creator).
-Viewers may only schedule delivery to themselves (their own email, their linked
-Telegram, or a Slack DM); anything else — or an artifact you can't access — is `403 FORBIDDEN`.
+**Who may schedule a page** — one rule, checked on create, on turning a job back on, on every run and
+on "send now" (`POST /v1/artifacts/{id}/deliver`):
+
+| Person | May schedule |
+|--------|--------------|
+| The page's owner and the people added to it as editors (collaborators with role `editor`) | Any action, to anyone, with what the page shows |
+| A workspace owner or admin who can open the page | Sends (`email`, `slack`, `telegram`, `discord`, `webhook`) to anyone. On a page that isn't open to the whole workspace (private, or in a restricted folder), filters rows or shares a restricted table, other people get the message with the link, not the PDF, image, page HTML (`includeArtifactContent`) or data, even when they edit the page through a share (directly, a group or a folder). To themselves nothing changes, except that a page that filters rows or shares a restricted table is never rendered (PDF, CSV, image) for them. No edit access comes with it |
+| Someone on the team with the reader role on the page (added to it by name) | Only to themselves (their own email, their linked Telegram, a Slack DM) |
+| Someone the page is only shared with to edit (directly, a group or a folder) and no admin, someone on the team who only opens it because the workspace can, a client or guest invited to read, and anyone else | Nothing |
+
+Anything else is `403` with `code: "FORBIDDEN"` and a reason in the person's language. When a run finds
+its creator may no longer schedule, the job turns off and that person gets one email: which report, why,
+and who to ask.
 Cron schedules run in **UTC**: convert the recipient's local time before sending.
 **Granularity is one hour.** The platform cron fires at the top of every hour and runs whatever is due, so `30 10 * * 1` runs at 11:00, not 10:30, and `*/15 * * * *` runs once an hour. Use minute `0` for an exact time. Creating a job or a crew trigger with another minute still succeeds but the response carries a `notice` saying so. (A self-hoster can add a denser cron trigger in `wrangler.toml`.)
 
@@ -316,12 +327,12 @@ the message then the snapshot.
 }
 ```
 
-**Viewer self-subscription:** a non-owner with access to an artifact may schedule a
+**Reader self-subscription:** a reader of the artifact who is on the team may schedule a
 Slack **DM to themselves** (`targetType: 'dm'` with their own `slackUserId`) or an
 email to their own account address — no other channels/recipients. Such a subscription is
 private to its creator: it does not appear in the owner's `GET /v1/jobs?artifact_id=…`
-list, though the page's editors and workspace admins can still pause/delete it by id. Each run re-checks the creator still has access;
-if access was revoked the job auto-pauses.
+list, though the page's editors and workspace admins can still pause/delete it by id. Each run re-checks that the creator may still
+schedule it; if not, the job turns off.
 
 ### TelegramConfig
 
@@ -358,7 +369,7 @@ the message then the snapshot.
 }
 ```
 
-**Viewer self-subscription:** a non-owner may schedule Telegram delivery **only to
+**Reader self-subscription:** a reader on the team may schedule Telegram delivery **only to
 their own linked chat** (omit `chatId`). They cannot target another user's chat id.
 
 ### DiscordConfig

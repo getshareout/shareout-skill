@@ -41,6 +41,12 @@ the artifact-scoped data tokens.
 | **manager** | The page's editors (owner, editor collaborators, workspace members it is shared with to edit — never a client's or a guest's share; an editor invited by email from outside the workspace sees and manages only their own alerts), or owner/admin of the artifact's workspace | Define metrics; create alerts to any destination (team Slack channels, webhooks, multiple email recipients); list every alert on the artifact and pause, resume, run or delete it. Changing someone else's alert (condition, schedule, message, cooldown, follow-up) is for workspace admins who can open the page. |
 | **viewer** | Viewer-collaborator, or a workspace member | Read metric definitions; create **personal** alerts only — a Slack DM to their own member id or an email to their own account address. Cannot define metrics or use channel/webhook destinations. |
 
+What the page shows (PDF, image, page HTML, rows) follows the rule of scheduled reports
+([jobs.md](jobs.md)): on a page that isn't open to the whole workspace, filters rows or shares a
+restricted table, only its owner and the people added to it as editors (collaborators) send it to other
+people. A manager who edits it through a share, a group or a folder, or is only an admin, sends them the
+message with the link.
+
 `GET /v1/metric-alerts?artifact_id=…` is manager-aware: a manager sees **every**
 alert on the artifact (including viewer self-subscriptions); a viewer sees only
 their own. A rule's creator **or** a manager may pause/delete/run it — the one rule for every

@@ -294,7 +294,8 @@ Rules the tools follow:
   comment-access checks as the Home review endpoints; `add_comment` posts through the same function
   as `POST /v1/home/comments` (same access check, notifications and live update); `list_jobs` runs `GET /v1/jobs`;
   the spreadsheet-sync tools run `POST …/sheet-links/inspect`, `GET …/file-imports/sheet-sync` and
-  `POST/PATCH/DELETE /v1/jobs` + `POST /v1/jobs/{id}/run` (page owner or editor);
+  `POST/PATCH/DELETE /v1/jobs` + `POST /v1/jobs/{id}/run` (a sync writes data: page owner or editor;
+  who may schedule a send: `api/jobs.md`);
   `set_guest_comments` runs `PUT /v1/data/{id}/comments/_config` (owner) or the folder's
   guest-comments switch (folder manager);
   `folder_activity`, `share_with_person` and `revoke_share` run the

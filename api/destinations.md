@@ -44,14 +44,19 @@ once, use it everywhere.
 
 ## Access & permissions
 
-- **Owner/editor** of an artifact can deliver to any destination (channels, arbitrary
+- **The owner of an artifact and the people added to it as editors** (collaborators) can deliver to any destination (channels, arbitrary
   recipients).
-- **Viewers** with access can schedule **self-delivery only** — a Slack DM to themselves,
-  an email to their own account address, or a Telegram message to their own linked chat.
+- **A workspace owner or admin** who can open the page can too, without becoming its editor; on a
+  page that isn't open to the whole workspace, filters rows or shares a restricted table, other people get the
+  message with the link, not the PDF, image, page HTML (`includeArtifactContent`) or data, even when they
+  edit it through a share (directly, a group or a folder).
+- **Someone on the team with the reader role on the page** can schedule **self-delivery only** — a Slack DM to themselves,
+  an email to their own account address, or a Telegram message to their own linked chat. A client or guest
+  invited to read, or a member with no role on the page, schedules nothing.
 - A job's **creator or the artifact owner** can pause/delete/run it; the owner sees every
   schedule on their artifact via `GET /v1/jobs?artifact_id=…`.
-- Every scheduled run **re-checks** the creator still has access; if access was revoked,
-  the job auto-pauses.
+- Every scheduled run **re-checks** that the creator may still schedule it; if not, the job turns off
+  and they get one email saying why. Full rule: [jobs.md](jobs.md).
 
 ## Related
 
