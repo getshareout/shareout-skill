@@ -151,6 +151,8 @@ Workspace owners/admins (for their workspace's tickets) and super-admins:
 
 ```
 POST /v1/support/tickets/{id}/reply    { "body": "…" }   # send on the origin channel → pending
+POST /v1/support/tickets/{id}/retry    { "messageId": "tmsg_…", "attempt": "<delivery_at>" }   # a saved reply that did not go out
+POST /v1/support/tickets/{id}/arrived  { "messageId": "tmsg_…", "attempt": "<delivery_at>" }   # an unsure one did arrive
 POST /v1/support/tickets/{id}/status   { "status": "resolved" }
 POST /v1/support/tickets/{id}/assign   { "assigneeUserId": "usr_…" }   # null to unassign
 POST /v1/support/tickets/{id}/triage                                   # re-run AI triage
@@ -161,6 +163,18 @@ POST /v1/support/tickets/{id}/triage                                   # re-run 
 email, written in the ticket's `locale`. Every requester with an account also gets a bell
 notification. The response says what happened:
 `{ "delivery": { "delivered": true, "via": "ui" } }`.
+
+When `delivered` is false, read `state` (and `error`, `messageId`):
+
+- `saved`: no email to send to, they read it in Help. Answered.
+- `failed`: it did not go out and the ticket stays unanswered. Fix the cause in `error`, then
+  `retry`: it sends the same saved reply. Never write it again with `reply`.
+- `unsure`: no answer from the mail or chat service, so it may have arrived. Don't retry on your
+  own: ask the person in charge, then `arrived`, or `retry` with `"maybeSent": true`.
+
+Staff see the same on each message of the thread (`delivery`, `delivery_error`, `delivery_at`); on a
+ticket you opened yourself, read it with `GET …/{id}?as=staff`.
+`attempt` is the `delivery_at` you read; `409 REPLY_CHANGED` means someone else already acted.
 
 ## Triage as super-admin (agents)
 

@@ -348,7 +348,8 @@ See [publish-governance.md](publish-governance.md) and [../modules/_shared/permi
 Workspace owners/admins triage tickets raised by members (or tagged to the workspace) from
 Admin → **Support**. Flow: open ticket → review AI draft → edit if needed → **Approve &
 send** (delivers on the ticket's origin channel: in-app, email, Slack, Telegram, or
-skill API) → mark **resolved** when done.
+skill API) → mark **resolved** when done. A reply that did not go out, or may not have, says so and
+why, and stays saved in the ticket: don't write it again (`retry` / `arrived` in the API).
 
 Agents and apps open tickets via [../api/support.md](../api/support.md). Customers can
 also use the in-app **Help & support** widget, email `support@<inbox-domain>`, or the
@@ -359,6 +360,7 @@ linked Telegram/Slack bots.
 | `GET` | `/v1/support/tickets?scope=workspace&workspace={id}` | List workspace tickets (admin/owner) |
 | `GET` | `/v1/support/tickets/{id}` | Ticket + thread (requester, workspace admin, or super-admin) |
 | `POST` | `/v1/support/tickets/{id}/reply` | Staff reply — delivers on origin channel |
+| `POST` | `/v1/support/tickets/{id}/retry` | Send a saved reply that did not go out again (see [support](../api/support.md)) |
 | `POST` | `/v1/support/tickets/{id}/status` | `{ "status": "resolved" }` (etc.) |
 | `POST` | `/v1/support/tickets/{id}/assign` | `{ "assigneeUserId": "usr_…" }` |
 | `POST` | `/v1/support/tickets/{id}/triage` | Re-run AI triage |
