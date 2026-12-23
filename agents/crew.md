@@ -211,6 +211,7 @@ There is no crew catalog/template endpoint; define each crew per artifact.
 
 - Crew tools run with **owner** identity (`principal.ownerId`) for data writes and warehouse queries.
 - Write tools may require owner approval when the artifact is public (`whenPublic`) or always (`notify_send`).
+- Sends to other people (`email_send`, `notify_send`, `scheduled_job_create`) follow the scheduled-send rule: the page's owner and editors, or an admin on a page the whole team opens in full. If anyone else changes the crew or runs it with their own text, its sends wait for approval (saving answers with `notice`: tell the person). An alert (`on_trigger.crew`) or an event trigger for a crew that sends is refused for them, and so is approving a send. A trigger always belongs to the signed-in person who creates it; in one someone else set up (an alert that starts the crew too), a person who can't send for the page only turns it on or off or changes the time of an existing schedule; any other field is refused.
 - Feature flag `ai.crew` must be enabled for the workspace. See [../api/features.md](../api/features.md).
 - Per-user connectors work for crew warehouse queries; scheduled `materialize`/`query_snapshot` jobs still need shared connectors or owner-linked credentials.
 
