@@ -24,7 +24,9 @@ On creation every channel queues AI triage (priority and a draft reply for staff
 `category` only when the reporter left it empty). Every ticket lands in the instance
 admins' queue at `/admin?view=support`. When the instance has an alert chat configured
 (`SUPPORT_ALERT_TELEGRAM_CHAT_ID`), a new ticket, and a requester's message on one already
-answered or resolved, also pings it. Resolved tickets auto-close after 7 idle days; resolving sends a
+answered or resolved, also pings it, with a link that opens that ticket
+(`/admin?view=support&ticket=<id>`). That view lists first the tickets waiting for the team, longest wait on top.
+A staff read returns `ai_draft: null` once a reply that went out is newer than the draft. Resolved tickets auto-close after 7 idle days; resolving sends a
 satisfaction follow-up email.
 
 ## Create a ticket
