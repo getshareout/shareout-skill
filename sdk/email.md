@@ -123,13 +123,15 @@ REST: `POST /v1/data/{artifactId}/email/send-page` `{ "to": "…", "file": "…"
 - **The page must be public, live and approved**, without a one-time code or an access policy; it is checked again right before sending.
 - **The PDF is the page as a visitor who is not signed in sees it.** It is made once per published version. If it fails or takes over 20 seconds, the email goes with the link only.
 - **Limits:** per network 5 an hour and 10 a day; per page 30 a day; per workspace 50 a day; plus a ShareOut-wide daily limit (`429 RATE_LIMITED`). Per recipient, the same file once a day and 3 emails a day in all, without saying so. Days are UTC.
+- **Bounces and complaints switch it off.** In 24 hours, 3 hard bounces or 1 complaint stop it for the page's workspace (more across ShareOut stop it for everyone): `403 FEATURE_DISABLED` until ShareOut turns it on again. Nobody in the workspace can.
+- The `message` of a refusal is in the page's language (English or Spanish); act on `code`.
 - Each email carries the page's [unsubscribe link](#unsubscribe-per-artifact).
 
 ## Error Codes
 
 | Code | Description |
 |------|-------------|
-| `FEATURE_DISABLED` (403) | `sendPage`: this page does not allow it, or ShareOut has it off |
+| `FEATURE_DISABLED` (403) | `sendPage`: this page does not allow it, or ShareOut has it off for its workspace or for everyone |
 | `RATE_LIMITED` | Daily email cap for artifact or user |
 | `INVALID_REQUEST` | Missing body, invalid replyTo, owner has no email |
 | `EMAIL_UNAVAILABLE` (503) | This instance has no `EMAIL` binding — check `sdk.email.status().enabled` first; the instance admin adds the binding |
