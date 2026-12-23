@@ -85,6 +85,8 @@ type FilterOperator<T> = {
 };
 ```
 
+`$contains` / `$startsWith` / `$endsWith` take plain text of any length: `%` and `_` are not wildcards.
+
 Any other `$`-key (or a nested object that isn't an operator map) is rejected with
 `400 VALIDATION_ERROR` and `param: "filter.<field>.<op>"` — it is never silently ignored.
 `$in` / `$nin` must be arrays.
