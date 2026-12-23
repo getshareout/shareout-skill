@@ -636,7 +636,7 @@ When Knowledge is on, the [workspace assistant](workspace-assistant.md) can cons
 | Tool | Purpose |
 | --- | --- |
 | `knowledge_search` | Search by topic, client, person or question; returns cited `passages` from uploaded Files and pages plus note summaries (`kind` filter = notes only) |
-| `knowledge_get` | Read one note in full; its `sources` are `{ id, slug, title, url, available }` — cite the `url`; unavailable sources have no title or link |
+| `knowledge_get` | Read one note in full; its `sources` are `{ id, slug, title, url, available }` — cite the `url`; unavailable sources have no title or link; a note whose summary was cut off comes with `incomplete: true` |
 | `knowledge_entity` | One client, person, product or project: connections and quoted mentions |
 | `knowledge_facts` | Recorded facts about an entity, each with its source sentence; optional `filter` |
 | `knowledge_status` | What is learned, processing, unreadable; entity counts |
@@ -683,7 +683,7 @@ All routes require workspace membership (`status` and `reindex` also accept an i
 | `GET` | `/v1/workspaces/{id}/knowledge` | Member+ | Settings + counts (`enabled`, `counts`, `lastUpdated`, `total`) |
 | `GET` | `/v1/workspaces/{id}/knowledge/status` | Member+ (instance admin too) | Training progress (`queued`, `processed`, `total`, `running`, `lastProcessedAt`) — 24h window — plus `corpus`, per-source status ([reindex](#re-learn-everything-reindex)) |
 | `GET` | `/v1/workspaces/{id}/knowledge/tree` | Member+ | All note summaries grouped by kind (no bodies) |
-| `GET` | `/v1/workspaces/{id}/knowledge/files/{path}` | Member+ | One note — full markdown body, `sources` (artifact ids) and `source_artifacts` |
+| `GET` | `/v1/workspaces/{id}/knowledge/files/{path}` | Member+ | One note — full markdown body, `sources` (artifact ids) and `source_artifacts`. `node.incomplete: true` only when its summary was cut off |
 | `GET` | `/v1/workspaces/{id}/knowledge/from/{artifactId}` | Member+ | Notes learned from one artifact (the reverse of `sources`) |
 | `PUT` | `/v1/workspaces/{id}/knowledge/files/{path}` | Member+ (`index.md`: Admin+) | Replace markdown; marks hand-edited |
 | `DELETE` | `/v1/workspaces/{id}/knowledge/files/{path}?forget=1` | Admin+ | Delete; `forget=1` stops re-learn |
