@@ -719,7 +719,7 @@ Artifact **owner or workspace admin** only. The zip contains:
 
 - `source/…` — the published source files (HTML + assets) of the current production version, at their original paths. A stored path that is not safe to unzip (backslashes, `..`, empty segments, control or Windows-reserved characters/names, over-long) is normalized, collisions get `~2`, `~3`…, and `RENAMED.txt` lists each original → exported name.
 - `data/json/{key}.json` — every JSON key stored via `so.json`.
-- `data/tables/{name}.csv` — every table stored via `so.table`, one CSV per table (column union across rows).
+- `data/tables/{name}.csv` — every table stored via `so.table`, one CSV per table (column union across rows). On a page with an `access_policy`, someone the policy limits gets no table and no `data/json`; `RESTRICTED_TABLES.txt` says what is left out: ask the page's owner.
 - `manifest.json` — `{ id, title, slug, version, exported_at }`.
 
 ### Export a whole workspace

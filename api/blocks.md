@@ -108,7 +108,8 @@ POST   /v1/page-templates/{ptpl_…}/use   { "workspace_id": "{ws}", "title": "R
 - It keeps the live page, each block's content (as ops, item ids kept) and its tables' columns.
   `include_rows: true` also keeps the rows (at most 1,000 per table: `413 TOO_MANY_ROWS`; 1.5 MB in
   all: `413 TEMPLATE_TOO_LARGE`). Comments, presence, views, share links and secrets never travel;
-  row ids, timestamps and `_`-fields are dropped.
+  row ids, timestamps and `_`-fields are dropped. A page with an `access_policy` is saved without rows
+  even with `include_rows: true` (`has_rows: false`).
 - `category`: `equipo`, `ventas`, `operaciones` or `otra` (default). One-file pages made of blocks only
   (`400 NOT_A_BLOCK_PAGE`); 200 templates per workspace (`409 TEMPLATE_LIMIT`).
 - Rename or delete: whoever saved it, or a workspace owner or admin (`can_manage` in the list).
