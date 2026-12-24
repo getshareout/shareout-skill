@@ -334,6 +334,7 @@ Non-SQL providers (Google Sheets, Analytics, Shopify, S3) cannot be scoped, so s
 | Policy change not taking effect | Artifact metadata is cached ~5 min. Publish and PATCH bust the cache automatically; if testing rapidly, wait or re-PATCH. |
 | `400 INVALID_ACCESS_POLICY` on publish | Malformed policy — the message names the bad field (`version` must be `1`, each rule needs `email`/`domain` and non-empty `values`). |
 | The open page tells its owner and editors that the row rule can't be read | Other people see no rows until it is saved again: confirm with the owner who should see what, then PATCH the full `access_policy`. |
+| The Assistant or `share/slack` says a picture or PDF can't be sent to someone | The policy limits that person, and a picture shows the whole page. They open the page instead. |
 | Re-publish "lost" my policy | It didn't — omitting `access_policy` preserves it. You only clear it by sending `access_policy: null` via PATCH. |
 
 ---

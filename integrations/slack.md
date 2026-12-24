@@ -69,6 +69,7 @@ DM a user instead:
 
 - `mode`: `message` (text + link button), `snapshot` (PNG), `pdf`, or `both`.
 - Channel posts require **owner/editor**; any viewer with access may DM **themselves**.
+- On a page with an `access_policy`, `snapshot`, `pdf` and `both` are for people the policy doesn't limit; anyone else gets `403 FORBIDDEN`. Send `message` instead.
 
 ## Scheduled / event delivery
 

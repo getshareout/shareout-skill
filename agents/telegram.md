@@ -72,8 +72,8 @@ Slash shortcuts mirror the cards: `/snapshot {page}`, `/pdf {page}`, `/refresh {
 | `list_comments` | Review status: comment threads, open/resolved, assignee, version |
 | `list_data_sources` | List live REST connections on an artifact |
 | `run_data_source` | Execute a live REST query (owner or workspace member only) |
-| `send_snapshot` | Render a page to PNG and send it in chat |
-| `send_pdf` | Render a page to PDF and send it in chat |
+| `send_snapshot` | Render a page to PNG and send it in chat (not to someone the page's `access_policy` limits) |
+| `send_pdf` | Render a page to PDF and send it in chat (not to someone the page's `access_policy` limits) |
 
 **Not yet wired:** live warehouse queries (Snowflake/BigQuery). Those reports are read via materialized data + HTML content instead.
 
