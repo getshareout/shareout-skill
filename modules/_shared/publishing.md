@@ -153,7 +153,7 @@ When someone pastes a ShareOut URL in Slack, WhatsApp, iMessage, LinkedIn, or X,
 |-------|-------------------------|
 | **Title** | `social_title` → artifact `name` → URL slug |
 | **Description** | `social_description` → artifact `description` |
-| **Image** | `social_image_url` → generated/uploaded thumbnail → ShareOut brand image |
+| **Image** | `social_image_url` → generated/uploaded thumbnail → ShareOut brand image. On a page with an `access_policy`: always the brand image, and no image in Slack cards or emails |
 
 ### Option 1: Set metadata in artifact HTML (recommended)
 
