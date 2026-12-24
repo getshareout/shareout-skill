@@ -45,7 +45,7 @@ await sdk.collaborators.transferOwnership('alice@example.com');
 
 ## Access requests (private & workspace artifacts)
 
-When a signed-in user opens a **private** or **workspace** artifact they cannot access, the gate screen offers **Request access** (Google Drive style). Someone who can already view an artifact but not edit it gets **Request edit access** on the artifact's tab in ShareOut Home (`role: "editor"`). Every request emails the owner (`access_request` lifecycle email, unless they opted out of product emails), shows in **Home** (**Needs You** / Access requests), and pings Telegram with **Approve** / **Deny** buttons if linked. The requester is emailed when it is approved or declined.
+When a signed-in user opens a **private** or **workspace** artifact they cannot access, the gate screen offers **Request access** (Google Drive style). Someone who can already view an artifact but not edit it gets **Request edit access** on the artifact's tab in ShareOut Home (`role: "editor"`). Every request emails the owner (`access_request` lifecycle email, unless they opted out of product emails), stays in the bell, first (Home's **Needs You** shows it only where the workspace has no Agents), and pings Telegram with **Approve** / **Deny** buttons if linked. The requester is emailed when it is approved or declined.
 
 | Endpoint | Method | Who | Action |
 |----------|--------|-----|--------|
