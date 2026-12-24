@@ -673,6 +673,7 @@ Share one artifact's table with the workspace so other artifacts read/write it. 
 | `GET` | `/v1/data/{artifactId}/workspace/_shares` | Any member artifact | Shares visible in the workspace. |
 | `GET\|POST\|PATCH\|DELETE` | `/v1/data/{artifactId}/workspace/tables/{sharedName}/…` | Member artifact | Read (always) / write (only if `readwrite`) a shared table. |
 | `GET` | `/v1/workspaces/{id}/shared-tables` | Any member | Workspace-wide shared-table catalog (Datasets tab). |
+| `DELETE` | `/v1/workspaces/{id}/shared-tables/{tableIdOrName}` | Owner/admin | Removes a table left of a page deleted for good; its rows go within the hour and can't be brought back. `409 PAGE_EXISTS` while the page exists. |
 
 ## Workspace Publish Governance
 

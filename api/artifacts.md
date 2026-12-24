@@ -465,7 +465,7 @@ To delete a workspace-owned artifact (`owner_id` is null), the caller must be an
 
 ## Delete & restore (trash)
 
-Deleting an artifact is a **soft delete** with a 30-day recovery window — not an immediate purge. The artifact is hidden everywhere (listings, home, serve paths all stop resolving it) and its routing slug is freed so you can re-publish the same slug, but its files, versions, and data store are kept intact so it can be fully restored. A daily cron sweep hard-purges artifacts whose retention window has elapsed.
+Deleting an artifact is a **soft delete** with a 30-day recovery window — not an immediate purge. The artifact is hidden everywhere (listings, home, serve paths all stop resolving it) and its routing slug is freed so you can re-publish the same slug, but its files, versions, and data store are kept intact so it can be fully restored. Once the window has elapsed, an hourly sweep deletes it for good: versions, uploaded files, its tables and JSON, its live documents and the data sources connected only to it. A table it shares with the workspace stays while other live pages of the workspace can use it, and a file library waits while a live page shows its files.
 
 ### DELETE /v1/artifacts/{id}
 
