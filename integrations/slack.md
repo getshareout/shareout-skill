@@ -67,7 +67,7 @@ DM a user instead:
 { "connection": "team", "targetType": "dm", "slackUserId": "U0123456789", "mode": "pdf" }
 ```
 
-- `mode`: `message` (text + link button), `snapshot` (PNG), `pdf`, or `both`.
+- `mode`: `message` (text + link button), `snapshot` (PNG), `pdf`, or `both`, written exactly so. Any other value is refused and nothing is sent, here, in a job and in `notify_send`; without `mode`, `message`.
 - Channel posts require **owner/editor**; any viewer with access may DM **themselves**.
 - On a page with an `access_policy`, `snapshot`, `pdf` and `both` are for people the policy doesn't limit; anyone else gets `403 FORBIDDEN`. Send `message` instead.
 

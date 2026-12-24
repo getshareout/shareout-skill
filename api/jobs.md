@@ -316,7 +316,8 @@ fails with `missing_scope`.
 
 **Modes:** `message` posts text + an "Open in ShareOut" button; `snapshot` uploads a
 full-page PNG of the rendered artifact; `pdf` uploads a full-height PDF; `both` posts
-the message then the snapshot.
+the message then the snapshot. Any other value (`"Snapshot"`, `["both"]`) is a
+`400 INVALID_REQUEST` when saving; a job saved earlier with one fails its run and sends nothing.
 
 ```json
 {

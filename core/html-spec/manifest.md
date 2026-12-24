@@ -241,7 +241,7 @@ page's owner and editors only: the assistant, AI tasks, alerts and metrics, MCP 
 export (the table is left out and named in `RESTRICTED_TABLES.txt`), "save as template" (saved without
 rows), syncs that send rows back, and `table.row.*` triggers (an AI task runs only when its owner reads
 that table, a send only when whoever made it does, a "tell me when a row is added" notice only for a
-member who does; the workspace's events list leaves those events out for anyone else). A page with an `access_policy` is saved as a template without rows, and its ZIP leaves the tables and JSON data out for whoever the policy limits. Change it without republishing: `PUT
+member who does; the workspace's events list leaves those events out for anyone else). On a page with an `access_policy`, a row's event goes, the same way, only to people the policy doesn't limit. A page with an `access_policy` is saved as a template without rows, and its ZIP leaves the tables and JSON data out for whoever the policy limits. Change it without republishing: `PUT
 /v1/artifacts/{id}/table-permissions` `{"tables": {"signups": {"read": "editors"}}}` (MCP
 `set_table_permissions`) — `{read}` alone leaves who writes as it is, `read: null` goes back to the
 manifest. The workspace has no limit of its own for reads. Fail-closed: an unknown `read` value, or a
