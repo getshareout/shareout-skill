@@ -26,7 +26,8 @@ admins' queue at `/admin?view=support`. When the instance has an alert chat conf
 (`SUPPORT_ALERT_TELEGRAM_CHAT_ID`), a new ticket, and a requester's message on one already
 answered or resolved, also pings it, with a link that opens that ticket
 (`/admin?view=support&ticket=<id>`). That view lists first the tickets waiting for the team, longest wait on top.
-A staff read returns `ai_draft: null` once a reply that went out is newer than the draft. Resolved tickets auto-close after 7 idle days; resolving sends a
+Only the team gets the AI draft (`ai_draft`, `ai_meta_json`): the requester reads both as `null`,
+and so does staff, in the ticket and in the lists, once a reply that went out is newer than the draft. Resolved tickets auto-close after 7 idle days; resolving sends a
 satisfaction follow-up email.
 
 ## Create a ticket
@@ -135,7 +136,8 @@ GET /v1/support/tickets/{id}
 { "success": true, "ticket": { … }, "thread": [ { "author": "customer", "body": "…", "created_at": 0 } ] }
 ```
 
-Visible to the requester, the workspace's owners/admins, and super-admins.
+Visible to the requester, the workspace's owners/admins, and super-admins. Anyone else gets the
+same `404 NOT_FOUND` as for an id that does not exist.
 
 ## Add a message (requester)
 
