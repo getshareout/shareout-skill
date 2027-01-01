@@ -890,7 +890,7 @@ Opt-in learned library. Full guide: [knowledge.md](knowledge.md). On self-host, 
 | `GET` | `/v1/workspaces/{id}/knowledge/entities?type=&q=&status=&limit=&offset=` | Member+ | Entities (clients, people, products…) by mentions; `status=confirmed\|draft`; `next_offset` is the next page's `offset` (`null` at the end). |
 | `GET` | `/v1/workspaces/{id}/knowledge/entities/{entityId}?format=md` | Member+ | One entity: facts, relations, quoted mentions; `origin` names the connected systems' lists it comes from (`[{ title, updated_at }]`, else `null`). |
 | `POST` | `/v1/workspaces/{id}/knowledge/entities` | Admin+ | Add an entity `{ name, type, description?, aliases? }`, confirmed by the team → `201 { id }`. A name another entity goes by → `409 CONFLICT` + merge `suggestion`. |
-| `PATCH` | `/v1/workspaces/{id}/knowledge/entities/{entityId}` | Admin+ | Rename (old name stays an alias), retype, `description`, `aliases`, or `{ "confirm": true }`. |
+| `PATCH` | `/v1/workspaces/{id}/knowledge/entities/{entityId}` | Admin+ | Rename (old name stays an alias), retype, `description`, `aliases`, or `{ "confirm": true }`. With the new look (preview) on, add `"show": false` to ask first: when more people would read it, `409` `shows_more` with what they would read in `shows`, nothing saved. |
 | `DELETE` | `/v1/workspaces/{id}/knowledge/entities/{entityId}?reason=` | Admin+ | Discard: gone, and never learned again until restored. `reason`: `noint`, `wrong`, `notent`, `dup`. |
 | `POST` | `/v1/workspaces/{id}/knowledge/entities/{entityId}/merge` | Admin+ | `{ into }`: fold this entity into the one kept. |
 | `POST` | `/v1/workspaces/{id}/knowledge/entities/{entityId}/facts` | Admin+ | The team states a fact `{ predicate, value, unit? }` → `201 { id }`. |
