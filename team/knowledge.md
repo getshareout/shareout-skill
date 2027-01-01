@@ -161,7 +161,7 @@ How to use it:
 
 ## Shape what Knowledge learns (owners and admins)
 
-The team can correct the graph and teach the learner. Whatever an owner or admin confirms, creates, renames, merges or connects becomes the team's (`status: confirmed`) and **survives every re-learn**: a re-learn only adds evidence to it. A connection is the team's; each of its two things keeps its own visibility. What they discard is **never learned again** until restored. Before every file, the learner reads the team's types, glossary, rules, discards and confirmed names, team decisions first.
+The team can correct the graph and teach the learner. Whatever an owner or admin confirms, creates, renames, merges or connects becomes the team's (`status: confirmed`) and **survives every re-learn**: a re-learn only adds evidence to it. An edit by hand keeps who sees each thing: one everybody already sees becomes the team's with it, any other stays `draft` for the people who saw it, with its new text. That goes for facts, names, details, connections and a page's list turned into a section. Confirming a thing (`"confirm": true`, or the review of several) is what shows it to everyone: say so first. What they discard is **never learned again** until restored. Before every file, the learner reads the team's types, glossary, rules, discards and confirmed names, team decisions first.
 
 On the **Conocimiento / Knowledge** map: confirmed items are solid, proposals dashed. Admins confirm or discard in the side panel, drag a node's **+** onto another to connect, drop a node on another to merge, and double-click empty space to create. The **Rules** view holds the team's types, glossary, rules and the discarded list.
 
@@ -179,7 +179,7 @@ POST   relations/{id}/replace    {"to": "{id}"}   # or null; one change, answer'
 GET    relations/{id}/qualifiers                  # the connection with its details (every member)
 POST   relations/{id}/qualifiers {"key": "revision", "value": "2"}
 POST   relations/{id}/qualifiers/{qid}/confirm    ·  DELETE relations/{id}/qualifiers/{qid}
-POST   facts/{id}/confirm        ·  DELETE facts/{id}
+POST   facts/{id}/confirm        {"show": true}?   ·  DELETE facts/{id}
 GET    schema                    ·  PUT schema {"teamOnly": true}
 PUT    schema/types/{type}       {"description": "…", "ignored": false, "properties": [ … ]}   ·  DELETE schema/types/{type}
 PUT    schema/connections/{name} {"inverse": "elaborado por", "synonyms": ["redactó"], "from": ["Persona"], "to": ["Documento"]}   ·  DELETE schema/connections/{name}
@@ -193,6 +193,7 @@ DELETE history/{entryId}/text                     # erase for good the text that
 
 - **Text is never cut.** One over its limit (name 120, description 2000, fact value 200, rule 500) is `400` with `reason: "too_long"`, `param`, `limit` and `length`, and nothing is saved: shorten it with the person, don't trim it yourself.
 - **Editing a description someone wrote:** read `entities/{id}`, send `descriptionVersion` (its `entity.descriptionVersion`) with your `description`. If it changed since, `409` with `reason: "description_changed"` and `current: { description, descriptionVersion }`: show both texts, ask which one stays, send again with the new version.
+- **More people would read it:** confirming a fact only some people read is `409` with `reason: "shows_more"`: tell the person that everyone who sees the thing will read it, and after a yes send `{"show": true}`. A merge that would do the same is `409` too, and changes nothing: merge into the one everyone sees, or confirm it first.
 - **Bringing text back:** a `history` entry with `before` keeps the description, facts and other names an update, merge or discard replaced; `POST history/{id}/undo` puts them back. On a discard (its id is `history` in `GET discarded`) the thing itself returns, without its connections, confirmed or not as it was. `back_for` on the entry says who will read it: `workspace` (everyone who uses Knowledge, External members included) or `same_readers`. Tell the person that and bring it back after a yes. `409` with `reason: "cannot_come_back"`: it can't return there, whatever the cause; offer them the text to copy. An entry `text.aside` is text from a thing nobody had confirmed, moved to the history when its sources changed. `409` with `reason: "name_unusable"` on a create or rename: pick another name; `discarded/restore` only lets Knowledge learn it again.
 - **Erasing a kept text:** `DELETE history/{id}/text` removes it for good (what the thing says now stays). It can't be undone: say which text goes and do it only after a yes.
 - A rename keeps the old name as an alias, so files that still use it land on the same entity.
