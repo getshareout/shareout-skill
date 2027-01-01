@@ -193,7 +193,7 @@ DELETE history/{entryId}/text                     # erase for good the text that
 
 - **Text is never cut.** One over its limit (name 120, description 2000, fact value 200, rule 500) is `400` with `reason: "too_long"`, `param`, `limit` and `length`, and nothing is saved: shorten it with the person, don't trim it yourself.
 - **Editing a description someone wrote:** read `entities/{id}`, send `descriptionVersion` (its `entity.descriptionVersion`) with your `description`. If it changed since, `409` with `reason: "description_changed"` and `current: { description, descriptionVersion }`: show both texts, ask which one stays, send again with the new version.
-- **More people would read it:** confirming a fact only some people read is `409` with `reason: "shows_more"`: tell the person that everyone who sees the thing will read it, and after a yes send `{"show": true}`. A merge that would do the same is `409` too, and changes nothing: merge into the one everyone sees, or confirm it first.
+- **More people would read it:** confirming a fact, a connection or a connection's detail only some people read is `409` with `reason: "shows_more"`, nothing changed: tell the person that everyone who sees the thing (or both ends), now or later, will read it, and after a yes send `{"show": true}` with the same call (MCP and assistant: `show`). The same goes for connecting, `replace`, lanes, places, the map's proposals and an ask's answer when they keep such a connection. A detail added to a connection is read by whoever reads the connection. A merge that would do the same is `409` too, and changes nothing: merge into the one everyone sees, or confirm it first.
 - **Bringing text back:** a `history` entry with `before` keeps the description, facts and other names an update, merge or discard replaced; `POST history/{id}/undo` puts them back. On a discard (its id is `history` in `GET discarded`) the thing itself returns, without its connections, confirmed or not as it was. `back_for` on the entry says who will read it: `workspace` (everyone who uses Knowledge, External members included) or `same_readers`. Tell the person that and bring it back after a yes. `409` with `reason: "cannot_come_back"`: it can't return there, whatever the cause; offer them the text to copy. An entry `text.aside` is text from a thing nobody had confirmed, moved to the history when its sources changed. `409` with `reason: "name_unusable"` on a create or rename: pick another name; `discarded/restore` only lets Knowledge learn it again.
 - **Erasing a kept text:** `DELETE history/{id}/text` removes it for good (what the thing says now stays). It can't be undone: say which text goes and do it only after a yes.
 - A rename keeps the old name as an alias, so files that still use it land on the same entity.
@@ -331,10 +331,10 @@ connect something *to* the link, it is a thing.
   value again is the same detail; at most 20 of the team's per connection); `…/{qid}/confirm` copies
   a learned one into the team's (other values with the key stay); `DELETE …/{qid}` discards a learned
   one from every file that says it and keeps it out until restored (`kind: "qualifier"`), or
-  removes one of the team's. Adding or confirming a detail makes the connection the team's (each
-  end keeps its own visibility, as when connecting), so it survives every re-learn; re-learning a file replaces only that file's details.
-- **Who sees it:** a learned detail only with a source the reader can open; the team's to every
-  member, with the quote of a file that says the same when there is one. `GET relations/{id}/qualifiers`
+  removes one of the team's. Adding or confirming a detail keeps who reads the connection and its ends
+  (confirming one more people would read asks first: `409` `shows_more`), and it survives every re-learn; re-learning a file replaces only that file's details.
+- **Who sees it:** a learned detail only with a source the reader can open; the team's to whoever
+  reads the connection, with the quote of a file that says the same when there is one. `GET relations/{id}/qualifiers`
   reads one connection with both ends by the same rule (`404` when the reader cannot see it).
 
 **With a person:** say what you will add in their words ("Ana reviewed P-10: revision 2, on 2 March
