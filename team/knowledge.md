@@ -633,6 +633,26 @@ damaged files, and files whose body is only pictures or drawings ("Document has 
 extractable text (images/drawings only)"), show `unsupported` with the reason in `error`. Owners, admins and instance admins see every source; members only
 those they may open. A reindexed source shows `queued` until it is learned again.
 
+## Knowledge checks (owners and admins)
+
+A check is a question the team cannot afford to get wrong plus the page, file or connector data that should answer it. A run asks each one through the real Knowledge search, as the person who runs it, and a check passes when that source is among the first 3 found (and, when `must_say` is set, a passage found in it contains that phrase). No AI model is involved: a check costs one Knowledge search, so 100 checks every day stay under US$0.05 a month. `knowledge_checks` states the cost of the current schedule.
+
+**Start from the suggestions, not from a blank list.** Whenever Knowledge has read new sources, ShareOut writes suggested checks from their own titles and headings and tries each one. Ask for them with `knowledge_edit_checks` action `suggest` (the Checks panel and each scheduled run do it too); `knowledge_checks` lists the ones waiting under "Suggested by ShareOut" with how each did. Read them to the person and add the ones they agree with (`knowledge_edit_checks` action `accept`, all or some `ids`); `remove` drops one for good. A suggestion never runs on a schedule and never counts in the score until it is accepted. Then ask for the questions people really ask and add those (`add`, with `expected` chosen from `knowledge_search` results).
+
+**Schedule:** `knowledge_edit_checks` action `schedule` with `off`, `daily`, `weekly` or `monthly`. Scheduled runs search as the person who set it.
+
+**When one fails**, the result carries the cause and the fix. Go through them one at a time:
+
+| `cause` | What happened | Way out |
+| --- | --- | --- |
+| `not_read` | Knowledge never read the source, or reading failed (`detail`: processing, failed, unsupported, empty) | `knowledge_edit_checks` action `reread`, wait about a minute, run it again |
+| `words` | The source never uses the question's words (`detail` lists them) | Offer to edit the page so its title, a heading or first paragraph says it the way people ask (`edit_artifact`), then `reread` and run again |
+| `outranked` | Other sources come up first | Make the page more specific, or choose the source that comes up as the answer (`change`) |
+| `says_missing` | The source came up and no longer says `must_say` | Ask the person whether the figure changed: fix the page or the check |
+| `says_elsewhere` | Another source says `must_say` | Ask which one is right; change the check's `expected` or fix the page |
+
+If the answer is written nowhere, ask the person for it in one question and put it in a page; then add the check for it. After any fix run that check again (`knowledge_run_checks` with its id) and tell the person it now passes.
+
 ## For agents
 
 When Knowledge is on, the [workspace assistant](workspace-assistant.md) can consult it instead of re-reading every page:
@@ -640,6 +660,9 @@ When Knowledge is on, the [workspace assistant](workspace-assistant.md) can cons
 | Tool | Purpose |
 | --- | --- |
 | `knowledge_search` | Search by topic, client, person or question; returns cited `passages` from uploaded Files and pages plus note summaries (`kind` filter = notes only) |
+| `knowledge_checks` | Owners/admins: the workspace's Knowledge checks, how many pass, why each failing one fails and what fixes it, the checks ShareOut suggests, the schedule and what it costs a month (`only`: `failing`) |
+| `knowledge_edit_checks` | Owners/admins: `add` (`question`, `expected`, `must_say`, or `questions`), `suggest` (ShareOut writes suggested checks from new pages and files), `accept` (suggested checks; `ids` or all), `change`, `remove`, `reread` (read the check's source again), `schedule` (`off`, `daily`, `weekly`, `monthly`) |
+| `knowledge_run_checks` | Owners/admins: ask the checks now (all, or `ids`), as the caller; returns each result with its cause and fix |
 | `knowledge_get` | Read one note in full; its `sources` are `{ id, slug, title, url, available }` — cite the `url`; unavailable sources have no title or link; a note whose summary was cut off comes with `incomplete: true` |
 | `knowledge_entity` | One client, person, product or project: connections and quoted mentions |
 | `knowledge_facts` | Recorded facts about an entity, each with its source sentence; optional `filter` |
@@ -687,6 +710,14 @@ All routes require workspace membership (`status` and `reindex` also accept an i
 | --- | --- | --- | --- |
 | `GET` | `/v1/workspaces/{id}/knowledge` | Member+ | Settings + counts (`enabled`, `counts`, `lastUpdated`, `total`) |
 | `GET` | `/v1/workspaces/{id}/knowledge/status` | Member+ (instance admin too) | Training progress (`queued`, `processed`, `total`, `running`, `lastProcessedAt`) — 24h window — plus `corpus`, per-source status ([reindex](#re-learn-everything-reindex)) |
+| `GET` | `/v1/workspaces/{id}/knowledge/checks` | Admin+ | Knowledge checks: `{ checks, suggestions, score: { passed, total, not_run, to_set, got_worse }, history, schedule, next_run_at, cost: { per_run_micro_usd, per_month_micro_usd: { daily, weekly, monthly } }, limits }`. Each check: `{ id, question, expected: { id, kind, title } \| null, expected_hidden, must_say, status: pass\|fail\|gone\|null, rank, cause, detail, got_worse, checked_at, auto }`. `cause`: `not_read`, `words`, `outranked`, `says_missing`, `says_elsewhere`. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks` | Admin+ | `{ "question", "expected"?: { "id", "kind": page\|asset\|connector }, "must_say"? }` or `{ "questions": [ … ] }` (strings or the same objects, at most 50). `201 { added, score }`. At most 100 checks (`409 LIMIT_REACHED`). |
+| `PUT` / `DELETE` | `/v1/workspaces/{id}/knowledge/checks/{checkId}` | Admin+ | Change `question`, `expected` or `must_say`; remove one. Removing a suggested one keeps it from being suggested again. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks/run` | Admin+ | `{ "ids"?: [ … ] }`; at most 20 per call, so send `{ "since": "<started ISO time>" }` again until `remaining` is 0. Searches as the caller. `{ results, score, remaining }`. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks/suggest` | Admin+ | Write suggested checks from the titles and headings of sources no check names yet (no AI model). `{ added, suggestions }`. At most 20 waiting. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks/accept` | Admin+ | `{ "ids"?: [ … ] }` (none = all). Suggested checks become checks. `{ added, suggestions, score }`. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks/{checkId}/reread` | Admin+ | Have Knowledge read the check's page or file again. `{ queued: true, next }`; run the check again about a minute later. |
+| `PUT` | `/v1/workspaces/{id}/knowledge/checks/schedule` | Admin+ | `{ "schedule": off\|daily\|weekly\|monthly }`. Scheduled runs search as the person who set it. |
 | `GET` | `/v1/workspaces/{id}/knowledge/tree` | Member+ | All note summaries grouped by kind (no bodies) |
 | `GET` | `/v1/workspaces/{id}/knowledge/files/{path}` | Member+ | One note — full markdown body, `sources` (artifact ids) and `source_artifacts`. `node.incomplete: true` only when its summary was cut off |
 | `GET` | `/v1/workspaces/{id}/knowledge/from/{artifactId}` | Member+ | Notes learned from one artifact (the reverse of `sources`) |

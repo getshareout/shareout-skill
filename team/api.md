@@ -902,6 +902,14 @@ Opt-in learned library. Full guide: [knowledge.md](knowledge.md). On self-host, 
 | `PUT` / `DELETE` | `/v1/workspaces/{id}/knowledge/schema/types/{type}` | Admin+ | Set `{ description?, ignored? }` on one of the team's types, or remove it. |
 | `GET` / `POST` | `/v1/workspaces/{id}/knowledge/rules` | Member+ / Admin+ | Glossary and rules the learner reads first; `POST { kind: rule\|glossary, term?, text }`. |
 | `DELETE` | `/v1/workspaces/{id}/knowledge/rules/{ruleId}` | Admin+ | Remove a rule or glossary term. |
+| `GET` | `/v1/workspaces/{id}/knowledge/checks` | Admin+ | Knowledge checks: `{ checks, suggestions, score: { passed, total, not_run, to_set, got_worse }, history, schedule, next_run_at, cost: { per_run_micro_usd, per_month_micro_usd: { daily, weekly, monthly } }, limits }`. Each check: `{ id, question, expected: { id, kind, title } \| null, expected_hidden, must_say, status: pass\|fail\|gone\|null, rank, cause, detail, got_worse, checked_at, auto }`. `cause`: `not_read`, `words`, `outranked`, `says_missing`, `says_elsewhere`. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks` | Admin+ | `{ "question", "expected"?: { "id", "kind": page\|asset\|connector }, "must_say"? }` or `{ "questions": [ … ] }` (strings or the same objects, at most 50). `201 { added, score }`. At most 100 checks (`409 LIMIT_REACHED`). |
+| `PUT` / `DELETE` | `/v1/workspaces/{id}/knowledge/checks/{checkId}` | Admin+ | Change `question`, `expected` or `must_say`; remove one. Removing a suggested one keeps it from being suggested again. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks/run` | Admin+ | `{ "ids"?: [ … ] }`; at most 20 per call, so send `{ "since": "<started ISO time>" }` again until `remaining` is 0. Searches as the caller. `{ results, score, remaining }`. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks/suggest` | Admin+ | Write suggested checks from the titles and headings of sources no check names yet (no AI model). `{ added, suggestions }`. At most 20 waiting. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks/accept` | Admin+ | `{ "ids"?: [ … ] }` (none = all). Suggested checks become checks. `{ added, suggestions, score }`. |
+| `POST` | `/v1/workspaces/{id}/knowledge/checks/{checkId}/reread` | Admin+ | Have Knowledge read the check's page or file again. `{ queued: true, next }`; run the check again about a minute later. |
+| `PUT` | `/v1/workspaces/{id}/knowledge/checks/schedule` | Admin+ | `{ "schedule": off\|daily\|weekly\|monthly }`. Scheduled runs search as the person who set it. |
 | `GET` | `/v1/workspaces/{id}/knowledge/discarded?limit=` | Admin+ | What the team discarded, each with `kind` + `key`. |
 | `POST` | `/v1/workspaces/{id}/knowledge/discarded/restore` | Admin+ | `{ kind, key }`: Knowledge may learn it again. |
 | `GET` | `/v1/workspaces/{id}/knowledge/history?entity=&limit=` | Admin+ | The team's changes to the graph, newest first; `undoable` on each. |
