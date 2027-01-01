@@ -161,7 +161,7 @@ How to use it:
 
 ## Shape what Knowledge learns (owners and admins)
 
-The team can correct the graph and teach the learner. Whatever an owner or admin confirms, creates, renames, merges or connects becomes the team's (`status: confirmed`) and **survives every re-learn**: a re-learn only adds evidence to it. What they discard is **never learned again** until restored. Before every file, the learner reads the team's types, glossary, rules, discards and confirmed names, team decisions first.
+The team can correct the graph and teach the learner. Whatever an owner or admin confirms, creates, renames, merges or connects becomes the team's (`status: confirmed`) and **survives every re-learn**: a re-learn only adds evidence to it. A connection is the team's; each of its two things keeps its own visibility. What they discard is **never learned again** until restored. Before every file, the learner reads the team's types, glossary, rules, discards and confirmed names, team decisions first.
 
 On the **Conocimiento / Knowledge** map: confirmed items are solid, proposals dashed. Admins confirm or discard in the side panel, drag a node's **+** onto another to connect, drop a node on another to merge, and double-click empty space to create. The **Rules** view holds the team's types, glossary, rules and the discarded list.
 
@@ -299,7 +299,7 @@ PUT schema/types/Person
 role"), one or many, required or not — read the sentence back ("Each Person has one Role,
 required") and save only when they agree. Then offer to look at what does not match yet.
 
-**Connect two things with a verb of the team's own** ("Field supervisor supervises Crew"): owners and admins open either card and tap **Connect to…**, pick a verb the workspace uses or type a new one, find the other thing and **Swap sides** if it reads the wrong way. Both cards show it, each from its own end ("Supervised by Field supervisor" when Knowledge knows the inverse, else the whole sentence). Over MCP: `knowledge_edit_connection` `connect` with any `type`; the undo is `disconnect` with the id it returned. Read the sentence back before you connect.
+**Connect two things with a verb of the team's own** ("Field supervisor supervises Crew"): owners and admins open either card and tap **Connect to…**, pick a verb the workspace uses or type a new one, find the other thing and **Swap sides** if it reads the wrong way. Both cards show it, each from its own end ("Supervised by Field supervisor" when Knowledge knows the inverse, else the whole sentence). Over MCP: `knowledge_edit_connection` `connect` with any `type`; the undo is `disconnect` with the id it returned. Connecting keeps each thing's own visibility: one everybody already sees becomes the team's with it; any other stays with the people who could see it, and so does the connection, until someone confirms it with `knowledge_review_batch`, which asks first. Read the sentence back before you connect.
 
 **Put a profile (role) in an area**: owners and admins open the profile's card and tap **Put in an area** (**Change its area** when it has one), or drag the profile onto the area; it moves, with **Undo**. Over MCP: `knowledge_edit_connection` `connect` from the profile to the area with `belongs_to` (`pertenece_a` in Spanish), then `disconnect` the area it had, if it should leave it.
 
@@ -330,8 +330,8 @@ connect something *to* the link, it is a thing.
   value again is the same detail; at most 20 of the team's per connection); `…/{qid}/confirm` copies
   a learned one into the team's (other values with the key stay); `DELETE …/{qid}` discards a learned
   one from every file that says it and keeps it out until restored (`kind: "qualifier"`), or
-  removes one of the team's. Adding or confirming a detail makes the connection and both ends the
-  team's, so it survives every re-learn; re-learning a file replaces only that file's details.
+  removes one of the team's. Adding or confirming a detail makes the connection the team's (each
+  end keeps its own visibility, as when connecting), so it survives every re-learn; re-learning a file replaces only that file's details.
 - **Who sees it:** a learned detail only with a source the reader can open; the team's to every
   member, with the quote of a file that says the same when there is one. `GET relations/{id}/qualifiers`
   reads one connection with both ends by the same rule (`404` when the reader cannot see it).
